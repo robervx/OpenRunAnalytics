@@ -1,0 +1,1326 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Límite Personal — Rober</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6c63ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LímiteP">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js");</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#e0e0e0;display:flex;height:100vh;overflow:hidden}
+
+/* ── SIDEBAR (desktop) ── */
+#sidebar{width:220px;min-width:220px;background:#12141f;border-right:1px solid #2a2d3e;display:flex;flex-direction:column;transition:width .25s;overflow:hidden;position:relative;z-index:10}
+#sidebar.collapsed{width:52px;min-width:52px}
+.sb-logo{padding:20px 16px 12px;border-bottom:1px solid #2a2d3e;white-space:nowrap}
+.sb-logo .logo-title{font-size:1.1rem;font-weight:700;color:#fff;letter-spacing:-.3px}
+.sb-logo .logo-sub{font-size:.72rem;color:#6c63ff;margin-top:2px}
+#sidebar.collapsed .logo-title,#sidebar.collapsed .logo-sub{display:none}
+.sb-nav{flex:1;padding:12px 0;overflow-y:auto}
+.sb-item{display:flex;align-items:center;gap:12px;padding:11px 16px;cursor:pointer;border-radius:6px;margin:2px 8px;transition:background .15s;white-space:nowrap;color:#8b8fa8;font-size:.88rem}
+.sb-item:hover{background:#1e2130;color:#e0e0e0}
+.sb-item.active{background:#6c63ff20;color:#6c63ff;font-weight:600}
+.sb-item .sb-icon{font-size:1.1rem;min-width:20px;text-align:center}
+#sidebar.collapsed .sb-label{display:none}
+.sb-toggle{padding:12px 16px;border-top:1px solid #2a2d3e;cursor:pointer;color:#8b8fa8;font-size:.8rem;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.sb-toggle:hover{color:#e0e0e0}
+#sidebar.collapsed .sb-toggle-label{display:none}
+
+/* ── MAIN ── */
+#main{flex:1;overflow-y:auto;padding:28px 32px}
+.section{display:none}.section.active{display:block}
+h1.page-title{font-size:1.5rem;font-weight:700;margin-bottom:6px}
+.page-sub{color:#8b8fa8;font-size:.88rem;margin-bottom:24px}
+
+/* ── KPI GRID ── */
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
+.kpi-card{background:#1a1d2e;border-radius:12px;padding:18px 20px;border:1px solid #2a2d3e}
+.kpi-label{font-size:.72rem;color:#8b8fa8;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.kpi-value{font-size:1.8rem;font-weight:700;line-height:1}
+.kpi-sub{font-size:.78rem;color:#8b8fa8;margin-top:6px}
+.kpi-badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700;margin-top:6px}
+
+/* ── CARDS ── */
+.card{background:#1a1d2e;border-radius:12px;padding:20px 24px;border:1px solid #2a2d3e;margin-bottom:16px}
+.card h3{font-size:.95rem;font-weight:700;color:#e0e0e0;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mini-stat{text-align:center;padding:14px}
+.mini-stat .val{font-size:1.5rem;font-weight:700}
+.mini-stat .lbl{font-size:.72rem;color:#8b8fa8;margin-top:4px}
+
+/* ── GOALS ── */
+.goal-card{background:#12141f;border:1px solid #2a2d3e;border-radius:10px;padding:16px}
+.goal-title{font-weight:700;margin-bottom:12px;font-size:.9rem}
+.goal-row{display:flex;justify-content:space-between;font-size:.82rem;color:#8b8fa8;margin-bottom:6px}
+.goal-progress-bar{background:#2a2d3e;border-radius:4px;height:6px;margin:10px 0 4px;overflow:hidden}
+.goal-progress-bar div{height:100%;border-radius:4px;transition:width .5s}
+.goal-pct{font-size:.72rem;color:#8b8fa8;text-align:right}
+
+/* ── ADVICE ── */
+.advice-card{border-radius:10px;padding:14px 18px;margin-bottom:12px;border-left:4px solid}
+.advice-success{background:#00d4aa15;border-color:#00d4aa}
+.advice-warning{background:#ffd93d15;border-color:#ffd93d}
+.advice-danger{background:#ff475715;border-color:#ff4757}
+.advice-info{background:#6c63ff15;border-color:#6c63ff}
+.advice-purple{background:#6c63ff15;border-color:#6c63ff}
+.advice-secondary{background:#8b8fa815;border-color:#8b8fa8}
+.advice-title{font-weight:700;font-size:.9rem;margin-bottom:6px}
+.advice-text{font-size:.83rem;color:#c0c0c8;line-height:1.5}
+
+/* ── TABLES ── */
+.table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th{text-align:left;padding:10px 12px;color:#8b8fa8;font-size:.72rem;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid #2a2d3e;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid #1e2130;white-space:nowrap}
+tr:hover td{background:#1e2130}
+.pr-date{color:#8b8fa8;font-size:.72rem;font-weight:400}
+.status-chip{padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:700}
+
+/* ── CHARTS ── */
+.chart-wrap{position:relative;height:220px}
+.chart-wrap-lg{position:relative;height:300px}
+.chart-wrap-sm{position:relative;height:160px}
+
+/* ── METHODOLOGY ── */
+.method-section{margin-bottom:28px}
+.method-section h3{font-size:1rem;font-weight:700;color:#6c63ff;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #2a2d3e}
+.method-section p{font-size:.85rem;color:#c0c0c8;line-height:1.7;margin-bottom:8px}
+.formula-box{background:#0f1117;border:1px solid #2a2d3e;border-radius:8px;padding:12px 16px;font-family:monospace;font-size:.82rem;color:#6c63ff;margin:10px 0;overflow-x:auto}
+.benchmark-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.benchmark-item{background:#12141f;border-radius:8px;padding:10px;text-align:center}
+.benchmark-item .bval{font-size:1rem;font-weight:700;color:#6c63ff}
+.benchmark-item .blbl{font-size:.72rem;color:#8b8fa8;margin-top:3px}
+
+/* ── SYNC BUTTON ── */
+#sync-btn{
+  position:fixed;top:14px;right:16px;z-index:200;
+  background:#6c63ff;color:#fff;border:none;border-radius:24px;
+  padding:8px 16px;font-size:.82rem;font-weight:600;cursor:pointer;
+  display:flex;align-items:center;gap:6px;box-shadow:0 2px 12px #6c63ff44;
+  transition:background .2s,transform .1s;
+}
+#sync-btn:hover{background:#5a52e0}
+#sync-btn:active{transform:scale(.96)}
+#sync-btn.syncing{background:#2a2d3e;cursor:default}
+#sync-btn .spin{display:inline-block;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+#sync-toast{
+  position:fixed;bottom:80px;left:50%;transform:translateX(-50%);
+  background:#1a1d2e;border:1px solid #2a2d3e;border-radius:10px;
+  padding:10px 20px;font-size:.82rem;color:#e0e0e0;z-index:300;
+  opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;
+}
+#sync-toast.show{opacity:1}
+
+/* ── BOTTOM NAV (mobile only) ── */
+#bottom-nav{display:none}
+
+/* ════════════════════════════════════
+   MOBILE  ≤ 768px
+════════════════════════════════════ */
+@media(max-width:768px){
+  html,body{overflow-x:hidden;max-width:100vw}
+  #main{overflow-x:hidden}
+  /* Ocultar sidebar, mostrar bottom nav */
+  #sidebar{display:none}
+  #bottom-nav{
+    display:flex;position:fixed;bottom:0;left:0;right:0;z-index:100;
+    background:#12141f;border-top:1px solid #2a2d3e;
+    padding:6px 0 max(6px,env(safe-area-inset-bottom));
+  }
+  .bn-item{
+    flex:1;display:flex;flex-direction:column;align-items:center;
+    gap:3px;padding:4px 2px;cursor:pointer;color:#8b8fa8;
+    font-size:.62rem;font-weight:500;-webkit-tap-highlight-color:transparent;
+    transition:color .15s;
+  }
+  .bn-item.active{color:#6c63ff}
+  .bn-item .bn-icon{font-size:1.6rem;line-height:1}
+  .bn-item .bn-label{font-size:.72rem;letter-spacing:.2px;font-weight:600}
+
+  /* Main ocupa pantalla completa, padding-bottom para nav */
+  body{display:block;height:100vh;overflow:hidden}
+  #main{
+    height:100vh;overflow-y:auto;padding:16px 14px 80px;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  /* Tipografía mobile */
+  h1.page-title{font-size:1.4rem;margin-bottom:6px;font-weight:800}
+  .page-sub{font-size:.75rem;margin-bottom:16px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+  /* KPIs: 2 columnas */
+  .kpi-grid{grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+  .kpi-card{padding:14px;border-radius:10px}
+  .kpi-value{font-size:1.5rem}
+  .kpi-label{font-size:.65rem}
+  .kpi-sub{font-size:.70rem}
+
+  /* Grids → 1 columna */
+  .grid-2{grid-template-columns:1fr}
+  .grid-3{grid-template-columns:1fr}
+
+  /* Cards */
+  .card{padding:14px;border-radius:10px}
+  .card h3{font-size:.85rem;margin-bottom:12px}
+
+  /* Mini stats 2 col */
+  .card > div[style*="grid-template-columns: 1fr 1fr"]{
+    grid-template-columns:1fr 1fr !important
+  }
+  .mini-stat .val{font-size:1.25rem}
+  .mini-stat .lbl{font-size:.65rem}
+
+  /* Objetivo cards → vertical */
+  .goal-card{padding:12px}
+  .goal-title{font-size:.82rem}
+  .goal-row{font-size:.75rem}
+
+  /* Gráficos más cortos */
+  .chart-wrap{height:180px}
+  .chart-wrap-lg{height:220px}
+  .chart-wrap-sm{height:140px}
+
+  /* Advice */
+  .advice-card{padding:11px 14px}
+  .advice-title{font-size:.85rem}
+  .advice-text{font-size:.78rem}
+
+  /* Tabla con scroll horizontal */
+  .table-scroll{margin:0 -14px;padding:0 14px}
+  table{font-size:.78rem;min-width:520px}
+  th,td{padding:7px 10px}
+
+  /* Metodología */
+  .benchmark-grid{grid-template-columns:repeat(2,1fr)}
+  .method-section p{font-size:.8rem}
+  .formula-box{font-size:.75rem}
+  div[style*="repeat(4,1fr)"]{grid-template-columns:repeat(2,1fr)!important}
+  div[style*="repeat(4, 1fr)"]{grid-template-columns:repeat(2,1fr)!important}
+}
+
+/* Tablet 769-1100 */
+@media(min-width:769px) and (max-width:1100px){
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-2{grid-template-columns:1fr}
+  #main{padding:20px 24px}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sb-logo">
+    <div class="logo-title">⚡ Límite Personal</div>
+    <div class="logo-sub">Análisis de rendimiento · Rober</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-item active" onclick="showSection('hoy',this)">
+      <span class="sb-icon">⚡</span><span class="sb-label">Hoy</span>
+    </div>
+    <div class="sb-item" onclick="showSection('carga',this)">
+      <span class="sb-icon">📊</span><span class="sb-label">Carga & Recuperación</span>
+    </div>
+    <div class="sb-item" onclick="showSection('predicciones',this)">
+      <span class="sb-icon">🔮</span><span class="sb-label">Predicciones</span>
+    </div>
+    <div class="sb-item" onclick="showSection('evolucion',this)">
+      <span class="sb-icon">📈</span><span class="sb-label">Evolución Fisiológica</span>
+    </div>
+    <div class="sb-item" onclick="showSection('historial',this)">
+      <span class="sb-icon">📅</span><span class="sb-label">Historial Volumen</span>
+    </div>
+    <div class="sb-item" onclick="showSection('metodologia',this)">
+      <span class="sb-icon">📚</span><span class="sb-label">Metodología</span>
+    </div>
+  </nav>
+  <div class="sb-toggle" onclick="toggleSidebar()">
+    <span id="toggleIcon">◀</span>
+    <span class="sb-toggle-label">Colapsar</span>
+  </div>
+</div>
+
+<!-- SYNC BUTTON -->
+<button id="sync-btn" onclick="triggerSync()">
+  <span id="sync-icon">🔄</span> Sincronizar
+</button>
+<div id="sync-toast"></div>
+
+<!-- BOTTOM NAV (móvil) -->
+<nav id="bottom-nav">
+  <div class="bn-item active" onclick="showSection('hoy',this)">
+    <span class="bn-icon">⚡</span><span class="bn-label">Hoy</span>
+  </div>
+  <div class="bn-item" onclick="showSection('carga',this)">
+    <span class="bn-icon">📊</span><span class="bn-label">Carga</span>
+  </div>
+  <div class="bn-item" onclick="showSection('predicciones',this)">
+    <span class="bn-icon">🔮</span><span class="bn-label">Pred.</span>
+  </div>
+  <div class="bn-item" onclick="showSection('evolucion',this)">
+    <span class="bn-icon">📈</span><span class="bn-label">Evolución</span>
+  </div>
+  <div class="bn-item" onclick="showSection('historial',this)">
+    <span class="bn-icon">📅</span><span class="bn-label">Historial</span>
+  </div>
+  <div class="bn-item" onclick="showSection('metodologia',this)">
+    <span class="bn-icon">📚</span><span class="bn-label">Método</span>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<div id="main">
+
+<!-- ═══ TAB 0: LABORATORIO ═══ -->
+<div id="sec-hoy" class="section active">
+  <h1 class="page-title">⚡ Hoy</h1>
+  <p class="page-sub">2026-11-25 · 3,754 actividades registradas · 2015-04-13 → 2026-11-24</p>
+
+  <div class='advice-card advice-warning' style='margin-bottom:16px'><div class='advice-title'>ℹ️ Datos ATL/CTL: última sincronización 2026-03-23 (247 días)</div><div class='advice-text'>Los indicadores TSB y ACWR muestran tu estado en esa fecha. Esto es normal: los datos de carga profunda (ATL/CTL) vienen del exportado de Garmin Connect, no de la sincronización automática diaria. <strong>Para actualizar:</strong> ejecuta <code>python3 sync_garmin.py</code> desde Terminal — el script conecta con Garmin Connect y descarga los datos más recientes.</div></div>
+
+  <!-- INSIGHT PRIMARIO — la decisión de hoy, un único mensaje combinado -->
+  <div class="advice-card advice-warning" style="margin-bottom:12px">
+    <div class="advice-title" style="font-size:1.05rem">Añade carga — estás perdiendo forma</div>
+    <div class="advice-text">TSB +181, por encima de +25 — llevas demasiados días sin estímulo suficiente y el CTL empieza a diluirse.</div>
+  </div>
+  <div class="advice-card advice-info"><div class="advice-title">CTL subiendo</div><div class="advice-text">+59 en 7 días — bloque de carga consolidando.</div></div><div class="advice-card advice-info"><div class="advice-title">Distribución 28 días</div><div class="advice-text">Base 30% · Tempo 10% · Calidad 60%</div></div>
+
+  <!-- FILA 1: TSB / ACWR / Sleep anoche -->
+  <div class="kpi-grid" style="margin-top:16px">
+    <div class="kpi-card">
+      <div class="kpi-label">TSB HOY (CTL − ATL)</div>
+      <div class="kpi-value" style="color:#00d4aa">+181</div>
+      <div style="margin-top:6px">
+        <span class="kpi-badge" style="background:#00d4aa25;color:#00d4aa;border:1px solid #00d4aa">MUY FRESCO</span>
+      </div>
+      <div class="kpi-sub">CTL 587 · ATL 406</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">ACWR (Ratio carga aguda/crónica)</div>
+      <div class="kpi-value" style="color:#00d4aa">0.60</div>
+      <div style="margin-top:6px">
+        <span class="kpi-badge" style="background:#00d4aa25;color:#00d4aa;border:1px solid #00d4aa">LOW</span>
+      </div>
+      <div class="kpi-sub">⚠️ Dato de hace 247d</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sleep Anoche</div>
+      <div class="kpi-value" style="color:#ff4757">--<span style="font-size:1rem;font-weight:400">/100</span></div>
+      <div style="margin-top:6px">
+        <span class="kpi-badge" style="background:#ff475725;color:#ff4757;border:1px solid #ff4757">Sin datos</span>
+      </div>
+      <div class="kpi-sub">2026-11-24</div>
+    </div>
+  </div>
+
+  <!-- FILA 2: VO2Max / CTL / AEI / Estado Garmin -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">VO₂Max</div>
+      <div class="kpi-value" style="color:#6c63ff">55 <span style="font-size:1.2rem;color:#8b8fa8">→</span></div>
+      <div class="kpi-sub">ml·kg⁻¹·min⁻¹ · Estable vs hace 3 meses</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">CTL (Fitness)</div>
+      <div class="kpi-value">587 <span style="font-size:1.2rem;color:#00d4aa">↑</span></div>
+      <div class="kpi-sub">Carga crónica · tendencia 7d</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">AEI (Eficiencia aeróbica)</div>
+      <div class="kpi-value">1.327 <span style="font-size:1.2rem;color:#ff4757">↓</span></div>
+      <div class="kpi-sub">Últ. 7d · media 30d: 1.392</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Estado Garmin</div>
+      <div style="margin:6px 0">
+        <span class="kpi-badge" style="background:#ffd93d25;color:#ffd93d;border:1px solid #ffd93d">Recuperación</span>
+      </div>
+      <div class="kpi-sub">Carga 260 · Banda 391–911</div>
+    </div>
+  </div>
+
+  <!-- OBJETIVOS — el patrón más accionable de la app, primero -->
+  <div class="card" style="margin-bottom:16px">
+    <h3>🎯 Objetivos temporada 2026</h3>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px">
+      <div class="goal-card"><div class="goal-title">🎯 5 km sub-17:45</div><div class="goal-row"><span>PR actual</span><strong>18:11</strong></div><div class="goal-row"><span>Predicción VDOT</span><strong>17:55</strong></div><div class="goal-row"><span>Gap al objetivo</span><strong style="color:#ffd93d">-0:26</strong></div><div class="goal-progress-bar"><div style="width:98%;background:#6c63ff"></div></div><div class="goal-pct">98% hacia el objetivo</div></div>
+      <div class="goal-card"><div class="goal-title">🎯 10 km sub-36:30</div><div class="goal-row"><span>PR actual</span><strong>37:53</strong></div><div class="goal-row"><span>Predicción VDOT</span><strong>37:07</strong></div><div class="goal-row"><span>Gap al objetivo</span><strong style="color:#ffd93d">-1:23</strong></div><div class="goal-progress-bar"><div style="width:96%;background:#6c63ff"></div></div><div class="goal-pct">96% hacia el objetivo</div></div>
+      <div class="goal-card"><div class="goal-title">🎯 Media sub-1:20:00</div><div class="goal-row"><span>PR actual</span><strong>1:22:02</strong></div><div class="goal-row"><span>Predicción VDOT</span><strong>1:22:21</strong></div><div class="goal-row"><span>Gap al objetivo</span><strong style="color:#ffd93d">-2:02</strong></div><div class="goal-progress-bar"><div style="width:98%;background:#6c63ff"></div></div><div class="goal-pct">98% hacia el objetivo</div></div>
+      <div class="goal-card"><div class="goal-title">🎯 Maratón sub-2:58</div><div class="goal-row"><span>PR actual</span><strong>3:06:38</strong></div><div class="goal-row"><span>Predicción VDOT</span><strong>3:05:15</strong></div><div class="goal-row"><span>Gap al objetivo</span><strong style="color:#ffd93d">-8:38</strong></div><div class="goal-progress-bar"><div style="width:95%;background:#6c63ff"></div></div><div class="goal-pct">95% hacia el objetivo</div></div>
+    </div>
+  </div>
+
+  <!-- FILA 3: última sesión / semana / 30 días / sueño 7d -->
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Último entrenamiento</div>
+      <div style="font-size:1.5rem">🏃</div>
+      <div style="font-size:.9rem;font-weight:700;margin:4px 0">Running</div>
+      <div class="kpi-sub">8.9 km · 42:05 · Ayer</div>
+      <div class="kpi-sub">4:42/km</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Esta semana</div>
+      <div class="kpi-value">19.1 <span style="font-size:.9rem;font-weight:400">km</span></div>
+      <div class="kpi-sub">2 sesiones · 1.6h</div>
+      <div class="kpi-sub" style="color:#ffd93d">↓ 2.8 km vs media 4 sem (21.9 km)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Últimos 30 días</div>
+      <div class="kpi-value">106.9 <span style="font-size:.9rem;font-weight:400">km</span></div>
+      <div class="kpi-sub">10 sesiones · 8.8h</div>
+      <div class="kpi-sub" style="color:#ffd93d">-16% vs mes anterior (127 km)</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Sueño (7 días)</div>
+      <div class="kpi-value">-- <span style="font-size:.9rem;font-weight:400">h</span></div>
+      <div class="kpi-sub">Profundo Noneh · REM Noneh</div>
+      <div class="kpi-sub"><span style="color:#ff4757">❌ Insuficiente</span></div>
+    </div>
+  </div>
+
+  <!-- DISTRIBUCIÓN DEL ESTÍMULO -->
+  <div class="card" style="margin-bottom:16px">
+    <h3>📊 Distribución del Estímulo (28 días)</h3>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px">
+      <div class="mini-stat">
+        <div class="val" style="color:#4ecdc4">30%</div>
+        <div class="lbl">Base (Z1-Z2)</div>
+      </div>
+      <div class="mini-stat">
+        <div class="val" style="color:#ffd93d">10%</div>
+        <div class="lbl">Tempo</div>
+      </div>
+      <div class="mini-stat">
+        <div class="val" style="color:#ff6b6b">60%</div>
+        <div class="lbl">Calidad</div>
+      </div>
+      <div class="mini-stat">
+        <div class="val" style="color:#a29bfe">0%</div>
+        <div class="lbl">Recuperación</div>
+      </div>
+    </div>
+    <div style="padding:10px 14px;border-radius:8px;background:#12141f;border-left:3px solid #ffa502;margin-bottom:12px">
+      <span style="color:#ffa502;font-size:.85rem;font-weight:600">⚠️ Mucha calidad, poca base — vigila la recuperación</span>
+    </div>
+    <div style="font-size:.82rem;color:#8b8fa8">
+      Índice de Polarización: <strong style="color:#e0e0e0">2.23</strong>
+      <span style="margin-left:8px">✓ Bien polarizado</span>
+    </div>
+  </div>
+
+  <!-- VOLUMEN Y VDOT -->
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="card">
+      <h3>📦 Métricas de volumen</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="mini-stat">
+          <div class="val">3,754</div>
+          <div class="lbl">Sesiones totales históricas</div>
+        </div>
+        <div class="mini-stat">
+          <div class="val">1342</div>
+          <div class="lbl">km en 2026 (vs 1801 km mismo período 2025)</div>
+        </div>
+        <div class="mini-stat">
+          <div class="val">107</div>
+          <div class="lbl">km este mes (vs 98 mes ant. · 70 año ant.)</div>
+        </div>
+        <div class="mini-stat">
+          <div class="val" style="color:#6c63ff">2</div>
+          <div class="lbl">Racha actual (días) · Récord: 16 días</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>🏷️ Estado y predicción</h3>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="mini-stat">
+          <div class="val" style="color:#6c63ff">61.5</div>
+          <div class="lbl">VDOT actual · desde Best 1mile Run</div>
+        </div>
+        <div class="mini-stat">
+          <div class="val">260</div>
+          <div class="lbl"><span style="color:#ffd93d;font-weight:700">BAJO</span> · Óptimo 391–911</div>
+        </div>
+        <div class="mini-stat" style="grid-column:1/-1">
+          <span class="kpi-badge" style="background:#ffd93d25;color:#ffd93d;border:1px solid #ffd93d">Recuperación</span>
+          <div class="lbl" style="margin-top:4px">Training Status · 2026-05-15</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEMÁFORO DE ENTRENAMIENTO -->
+  <div class="card">
+    <h3>🚦 Semáforo de Entrenamiento</h3>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;color:#8b8fa8;margin-bottom:5px">
+          <span>Carga (ATL/CTL)</span>
+          <span style="color:#00d4aa;font-weight:700">69%</span>
+        </div>
+        <div style="background:#2a2d3e;border-radius:4px;height:8px;overflow:hidden">
+          <div style="width:69%;background:#00d4aa;height:100%;border-radius:4px;transition:width .5s"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;color:#8b8fa8;margin-bottom:5px">
+          <span>Sueño (media 7 días)</span>
+          <span style="color:#ff4757;font-weight:700">0/100</span>
+        </div>
+        <div style="background:#2a2d3e;border-radius:4px;height:8px;overflow:hidden">
+          <div style="width:0%;background:#ff4757;height:100%;border-radius:4px;transition:width .5s"></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;font-size:.8rem;color:#8b8fa8;margin-bottom:5px">
+          <span>Calidad (% sesiones TE≥3.0, 14 días)</span>
+          <span style="color:#8b8fa8;font-weight:700">0%</span>
+        </div>
+        <div style="background:#2a2d3e;border-radius:4px;height:8px;overflow:hidden">
+          <div style="width:0%;background:#8b8fa8;height:100%;border-radius:4px;transition:width .5s"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB 2: CARGA ═══ -->
+<div id="sec-carga" class="section">
+  <h1 class="page-title">Carga & Recuperación</h1>
+  <p class="page-sub">Garmin Training Load · Estado de entrenamiento · Eficiencia aeróbica</p>
+
+  <!-- CTL/ATL Historial real Garmin -->
+  <div class="card">
+    <h3>📈 CTL / ATL — Historial Real Garmin (180 días)</h3>
+    <div class="chart-wrap-lg"><canvas id="atlCtlChart"></canvas></div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px">
+      <div class="mini-stat">
+        <div class="val" style="color:#6c63ff">587</div>
+        <div class="lbl">CTL (Fitness)</div>
+      </div>
+      <div class="mini-stat">
+        <div class="val" style="color:#ff6b6b">406</div>
+        <div class="lbl">ATL (Fatiga)</div>
+      </div>
+      <div class="mini-stat">
+        <div class="val" style="color:#00d4aa">+181</div>
+        <div class="lbl">TSB (Forma)</div>
+      </div>
+      <div class="mini-stat">
+        <div class="val">
+          <span class="kpi-badge" style="background:#00d4aa25;color:#00d4aa;border:1px solid #00d4aa;font-size:.8rem">ACWR 0.60</span>
+        </div>
+        <div class="lbl">Estado ACWR</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>📊 Carga semanal vs banda óptima (2 años)</h3>
+    <div class="chart-wrap-lg"><canvas id="loadChart"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>🏷️ Distribución de estados por año</h3>
+      <div class="chart-wrap"><canvas id="statusChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>💨 Eficiencia aeróbica Z2 (speed/HR)</h3>
+      <div class="chart-wrap"><canvas id="aeroChart"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>💤 Sueño promedio mensual</h3>
+    <div class="chart-wrap"><canvas id="sleepChart"></canvas></div>
+  </div>
+</div>
+
+<!-- ═══ TAB 3: PREDICCIONES ═══ -->
+<div id="sec-predicciones" class="section">
+  <h1 class="page-title">Predicciones de carrera</h1>
+  <p class="page-sub">VDOT 61.5 · Combinado 60% Jack Daniels + 40% Riegel · Datos desde PRs registrados</p>
+
+  <div class="card">
+    <h3>🏁 Tabla de tiempos predichos</h3>
+    <div class="table-scroll"><table>
+      <thead><tr>
+        <th>Distancia</th><th>Pred. Principal</th><th>VDOT puro</th><th>Riegel</th>
+        <th>PR actual</th><th>Gap PR→Pred</th><th>vs Objetivo</th>
+      </tr></thead>
+      <tbody><tr>
+          <td>1 km</td>
+          <td><strong>2:53</strong></td>
+          <td>2:53</td>
+          <td>2:55</td>
+          <td>2:58 <span class="pr-date">(2025-08)</span></td>
+          <td style="color:#ffd93d">-0.1min</td>
+          <td></td>
+        </tr><tr>
+          <td>1 Milla</td>
+          <td><strong>4:56</strong></td>
+          <td>4:51</td>
+          <td>5:28</td>
+          <td>4:51 <span class="pr-date">(2025-08)</span></td>
+          <td style="color:#00d4aa">+0.1min</td>
+          <td></td>
+        </tr><tr>
+          <td>5 km</td>
+          <td><strong>17:55</strong></td>
+          <td>17:53</td>
+          <td>18:10</td>
+          <td>18:11 <span class="pr-date">(2023-02)</span></td>
+          <td style="color:#ffd93d">-0.3min</td>
+          <td><span style="color:#ff4757">❌ 0:10</span></td>
+        </tr><tr>
+          <td>10 km</td>
+          <td><strong>37:07</strong></td>
+          <td>37:06</td>
+          <td>37:11</td>
+          <td>37:53 <span class="pr-date">(2024-10)</span></td>
+          <td style="color:#ffd93d">-0.8min</td>
+          <td><span style="color:#ff4757">❌ 0:37</span></td>
+        </tr><tr>
+          <td>Media Maratón</td>
+          <td><strong>1:22:21</strong></td>
+          <td>1:22:02</td>
+          <td>1:23:36</td>
+          <td>1:22:02 <span class="pr-date">(2024-10)</span></td>
+          <td style="color:#00d4aa">+0.3min</td>
+          <td><span style="color:#ff4757">❌ 2:21</span></td>
+        </tr><tr>
+          <td>Maratón</td>
+          <td><strong>3:05:15</strong></td>
+          <td>3:06:37</td>
+          <td>3:02:04</td>
+          <td>3:06:38 <span class="pr-date">(2022-12)</span></td>
+          <td style="color:#ffd93d">-1.4min</td>
+          <td><span style="color:#ff4757">❌ 7:15</span></td>
+        </tr></tbody>
+    </table></div>
+    <p style="font-size:.75rem;color:#8b8fa8;margin-top:12px">⚠️ Predicción = 60% VDOT (Jack Daniels 1979) + 40% Riegel (1977). Válida para condiciones óptimas de carrera.</p>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h3>📈 Evolución VDOT desde PRs históricos</h3>
+      <div class="chart-wrap-lg"><canvas id="vdotHistChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>🏃 Ritmos de entrenamiento Jack Daniels</h3>
+      <p style="font-size:.78rem;color:#8b8fa8;margin-bottom:12px">Basados en VDOT 61.5</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Tipo</th><th>Nombre</th><th>Ritmo</th><th>Sensación</th><th>Uso</th></tr></thead>
+        <tbody><tr>
+          <td><strong style="color:#6c63ff">E</strong></td>
+          <td>Easy / Regenerativo</td>
+          <td><strong>5:01</strong> /km</td>
+          <td>Z1-Z2, conversación fluida</td>
+          <td style="color:#8b8fa8">80% del volumen total</td>
+        </tr><tr>
+          <td><strong style="color:#6c63ff">M</strong></td>
+          <td>Marathon pace</td>
+          <td><strong>4:37</strong> /km</td>
+          <td>Z3, esfuerzo controlado</td>
+          <td style="color:#8b8fa8">Rodajes largos tempos</td>
+        </tr><tr>
+          <td><strong style="color:#6c63ff">T</strong></td>
+          <td>Threshold / Umbral</td>
+          <td><strong>4:11</strong> /km</td>
+          <td>Z4, comfortably hard</td>
+          <td style="color:#8b8fa8">Series 4-8min o continuos 20-40min</td>
+        </tr><tr>
+          <td><strong style="color:#6c63ff">I</strong></td>
+          <td>Interval VO2Max</td>
+          <td><strong>3:46</strong> /km</td>
+          <td>Z5, muy duro</td>
+          <td style="color:#8b8fa8">Series 3-5min, pausa completa</td>
+        </tr><tr>
+          <td><strong style="color:#6c63ff">R</strong></td>
+          <td>Repetitions / Velocidad</td>
+          <td><strong>3:17</strong> /km<br><span style="color:#8b8fa8;font-size:0.8em">200m: 0:39 · 400m: 1:19</span></td>
+          <td>Z5+, máximo</td>
+          <td style="color:#8b8fa8">200-400m con recuperación total</td>
+        </tr></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB 4: EVOLUCIÓN ═══ -->
+<div id="sec-evolucion" class="section">
+  <h1 class="page-title">Evolución Fisiológica</h1>
+  <p class="page-sub">VO₂Max, ritmos, frecuencia cardíaca — tendencias desde 2015-04-13</p>
+
+  <div class="card">
+    <h3>🫁 VO₂Max estimado Garmin (2018–2026)</h3>
+    <div class="chart-wrap-lg"><canvas id="vo2Chart"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>⚡ Evolución de ritmo por año (running >3km)</h3>
+      <div class="chart-wrap-lg"><canvas id="paceChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>❤️ FC media por año (carreras >3km)</h3>
+      <div class="chart-wrap-lg"><canvas id="hrChart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB 5: HISTORIAL ═══ -->
+<div id="sec-historial" class="section">
+  <h1 class="page-title">Historial de Volumen</h1>
+  <p class="page-sub">km corriendo por mes · 2015–2026 · 3,754 actividades totales</p>
+
+  <div class="card">
+    <h3>📅 KM mensuales — Running (2015–2026)</h3>
+    <div class="chart-wrap-lg"><canvas id="monthlyChart"></canvas></div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <h3>🥧 Distribución por deporte (km totales)</h3>
+      <div class="chart-wrap"><canvas id="sportChart"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>📋 Resumen anual</h3>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Año</th><th>KM running</th><th>Sesiones</th><th>Horas totales</th></tr></thead>
+        <tbody><tr><td>2015</td><td><strong>1102</strong></td><td>261</td><td>142h</td></tr><tr><td>2016</td><td><strong>1335</strong></td><td>356</td><td>191h</td></tr><tr><td>2017</td><td><strong>609</strong></td><td>136</td><td>66h</td></tr><tr><td>2018</td><td><strong>733</strong></td><td>154</td><td>92h</td></tr><tr><td>2019</td><td><strong>1414</strong></td><td>526</td><td>250h</td></tr><tr><td>2020</td><td><strong>589</strong></td><td>187</td><td>122h</td></tr><tr><td>2021</td><td><strong>887</strong></td><td>301</td><td>192h</td></tr><tr><td>2022</td><td><strong>1455</strong></td><td>545</td><td>295h</td></tr><tr><td>2023</td><td><strong>700</strong></td><td>310</td><td>193h</td></tr><tr><td>2024</td><td><strong>1532</strong></td><td>326</td><td>225h</td></tr><tr><td>2025</td><td><strong>1906</strong></td><td>371</td><td>184h</td></tr><tr><td>2026</td><td><strong>1342</strong></td><td>281</td><td>147h</td></tr></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ TAB 6: METODOLOGÍA ═══ -->
+<div id="sec-metodologia" class="section">
+  <h1 class="page-title">Metodología & Explicación</h1>
+  <p class="page-sub">Cómo funcionan los 8 KPIs del Laboratorio · Con ejemplos de tu historial real</p>
+
+  <!-- ÍNDICE RÁPIDO -->
+  <div class="card" style="margin-bottom:16px">
+    <h3>🗺️ Los 8 KPIs y su propósito</h3>
+    <div class="table-scroll"><table>
+      <thead><tr><th>#</th><th>KPI</th><th>Responde a</th><th>Cuándo mirarlo</th></tr></thead>
+      <tbody>
+        <tr><td style="color:#6c63ff;font-weight:700">1</td><td><strong>CTL</strong> — Fitness crónico</td><td>¿Cuánta forma tengo acumulada?</td><td>Semanal</td></tr>
+        <tr><td style="color:#6c63ff;font-weight:700">2</td><td><strong>ATL</strong> — Fatiga aguda</td><td>¿Cuánto me he cargado esta semana?</td><td>Diario</td></tr>
+        <tr><td style="color:#6c63ff;font-weight:700">3</td><td><strong>TSB</strong> — Forma del día</td><td>¿Estoy listo para rendir hoy?</td><td>Cada mañana</td></tr>
+        <tr><td style="color:#ff4757;font-weight:700">4</td><td><strong>ACWR</strong> — Semáforo de lesión</td><td>¿Estoy cargando demasiado rápido?</td><td>Cada mañana</td></tr>
+        <tr><td style="color:#00d4aa;font-weight:700">5</td><td><strong>AEI</strong> — Eficiencia aeróbica</td><td>¿Mi aeróbico está mejorando?</td><td>Por sesión</td></tr>
+        <tr><td style="color:#ffd93d;font-weight:700">6</td><td><strong>TE Distribution</strong> — Calidad del estímulo</td><td>¿Estoy entrenando bien o solo mucho?</td><td>Semanal</td></tr>
+        <tr><td style="color:#4ecdc4;font-weight:700">7</td><td><strong>Sleep Score</strong> — Recuperación</td><td>¿Dormí lo suficiente para adaptar?</td><td>Cada mañana</td></tr>
+        <tr><td style="color:#a29bfe;font-weight:700">8</td><td><strong>VO₂Max</strong> — Capacidad aeróbica</td><td>¿Mi motor está creciendo?</td><td>Mensual</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <!-- BLOQUE CTL / ATL / TSB -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="method-section">
+      <h3>📈 CTL — Carga Crónica (tu nivel de forma acumulada)</h3>
+      <p><strong>CTL</strong> significa <em>Chronic Training Load</em>. Piénsalo como <strong>el saldo de tu cuenta bancaria de fitness</strong>: va subiendo cada vez que entrenas con constancia durante semanas y meses, y baja cuando paras o reduces carga. Garmin lo calcula con una media ponderada de los últimos 42 días (6 semanas): los entrenamientos recientes pesan más que los de hace 6 semanas, pero todos suman.</p>
+      <p>No refleja cómo te sientes mañana — refleja quién eres como atleta hoy. Un CTL alto significa que tu cuerpo está adaptado para aguantar trabajo continuado. Un CTL bajo significa que cualquier semana exigente puede ser demasiado.</p>
+      <div class="formula-box">CTL hoy = CTL ayer + (carga_hoy − CTL ayer) ÷ 42
+→ Constante 42 = días que tarda en consolidarse una adaptación aeróbica</div>
+      <p><strong>Tu historial:</strong> Tu CTL ha oscilado entre 219 (semanas de poca carga) y 587 (pico máximo registrado el 23 de marzo 2026). El valor óptimo para un runner amateur avanzado es mantenerse entre 300 y 500 durante la temporada.</p>
+      <div class="benchmark-grid">
+        <div class="benchmark-item"><div class="bval" style="color:#8b8fa8">&lt;150</div><div class="blbl">Sin base</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#4ecdc4">150–300</div><div class="blbl">Base moderada</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#6c63ff">300–500</div><div class="blbl">Forma sólida</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#ffd93d">&gt;500</div><div class="blbl">Alto rendimiento</div></div>
+      </div>
+    </div>
+
+    <div class="method-section">
+      <h3>⚡ ATL — Carga Aguda (la fatiga de esta semana)</h3>
+      <p><strong>ATL</strong> significa <em>Acute Training Load</em>. Es la <strong>fatiga acumulada en los últimos 7 días</strong>. Si el CTL es tu cuenta bancaria, el ATL es lo que has gastado esta semana. Garmin lo calcula igual que el CTL pero con una ventana de 7 días, así que reacciona muy rápido a los entrenamientos recientes.</p>
+      <p>Cuando entrenas duro varios días seguidos, el ATL sube rápido. Cuando descansas 2–3 días, baja igual de rápido. Eso es normal — el problema aparece cuando el ATL sube <em>mucho más rápido</em> que el CTL, porque significa que estás cargando más de lo que tu base puede absorber.</p>
+      <div class="formula-box">ATL hoy = ATL ayer + (carga_hoy − ATL ayer) ÷ 7
+→ Constante 7 = ventana de fatiga aguda (una semana)</div>
+      <p><strong>Tu historial:</strong> El 28 de febrero 2026 tu ATL llegó a <span style="color:#ff4757;font-weight:700">1.251</span> — el valor más alto registrado. Ese mismo día tu CTL era 361. La diferencia fue tan extrema que el sistema marcó riesgo máximo. Verás esto explicado en detalle en el apartado ACWR.</p>
+    </div>
+
+    <div class="method-section">
+      <h3>⚖️ TSB — Training Stress Balance (la forma del día)</h3>
+      <p><strong>TSB</strong> es la diferencia entre fitness y fatiga. Es el indicador más directo de cómo llegarás a un entrenamiento o una carrera. Un TSB positivo significa que tienes más fitness que fatiga — estás fresco y con capacidad de rendir. Un TSB negativo significa que la fatiga supera al fitness acumulado — estás en deuda de recuperación.</p>
+      <div class="formula-box">TSB = CTL − ATL
+
+Ejemplo del 5 de marzo 2026 (tu día más equilibrado registrado):
+  CTL = 418  (fitness acumulado)
+  ATL = 428  (fatiga reciente, muy parecida al CTL)
+  TSB = 418 − 428 = −10  → SWEET SPOT (cargado pero no en riesgo)</div>
+      <p>El TSB ideal para un día de entrenamiento duro es entre −50 y +50 (en las unidades de Garmin). Para competir, busca TSB entre +50 y +150 — fresco pero sin perder forma. Por encima de +200 llevas demasiados días sin carga y estás perdiendo fitness.</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>TSB (Garmin)</th><th>Estado</th><th>Qué hacer</th></tr></thead>
+        <tbody>
+          <tr><td style="color:#ff4757">&lt; −200</td><td>Riesgo de sobreentrenamiento</td><td>Reduce carga inmediatamente, prioriza sueño</td></tr>
+          <tr><td style="color:#ffa502">−200 a −50</td><td>Cargado — zona de trabajo duro</td><td>Normal en bloques de carga, monitoriza sueño</td></tr>
+          <tr><td style="color:#ffd93d">−50 a +50</td><td><strong>SWEET SPOT</strong> — equilibrio óptimo</td><td>Entrena con calidad, aquí ocurren las adaptaciones</td></tr>
+          <tr><td style="color:#4ecdc4">+50 a +200</td><td>Fresco — listo para rendir</td><td>Ideal para competir o sesión de máxima calidad</td></tr>
+          <tr><td style="color:#8b8fa8">&gt; +200</td><td>Demasiado fresco — desentrenando</td><td>Añade carga antes de perder la forma acumulada</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- BLOQUE ACWR — el más importante para el amateur -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="method-section">
+      <h3>🚨 ACWR — El Semáforo de Lesión</h3>
+      <p><strong>ACWR</strong> significa <em>Acute:Chronic Workload Ratio</em>. Es la métrica más validada científicamente para predecir el riesgo de lesión. La publicó Tim Gabbett en el <em>British Journal of Sports Medicine</em> (2016) después de estudiar durante años a atletas de rugby, fútbol y atletismo. La idea es tan simple como potente:</p>
+      <div class="formula-box">ACWR = ATL ÷ CTL  =  (carga de la semana) ÷ (carga media de las 6 semanas)
+
+→ Cuánto de lo que haces esta semana supera a lo que tu cuerpo está adaptado a hacer</div>
+
+      <!-- Ejemplo real con datos de Rober -->
+      <div class="advice-card advice-danger" style="margin:16px 0">
+        <div class="advice-title">📋 Caso real: 28 de febrero 2026 — ACWR 3.4 VERY HIGH</div>
+        <div class="advice-text">
+          Este es el valor más extremo de tu historial registrado y un buen ejemplo de lo que el ACWR detecta.<br><br>
+          <strong>CTL = 361</strong> → tu nivel de fitness base en ese momento. Refleja 6 semanas de entrenamiento habitual.<br>
+          <strong>ATL = 1.251</strong> → lo que habías cargado en los últimos 7 días. Casi cuatro veces tu base crónica.<br>
+          <strong>ACWR = 1.251 ÷ 361 = <span style="color:#ff4757">3.4</span></strong> → la carga aguda fue 3.4 veces tu base acumulada.<br><br>
+          Según el modelo de Gabbett, un ACWR &gt; 1.5 multiplica el riesgo de lesión por 2–4 respecto a un ACWR de 1.0. Con 3.4 estabas en zona de alarma máxima. Garmin lo marcó <span style="color:#ff4757;font-weight:700">VERY HIGH</span>.<br><br>
+          La buena noticia: <strong>una semana después (5 de marzo) tu ACWR era 1.0 (OPTIMAL)</strong> — CTL=418, ATL=428. Te recuperaste bien. Pero si en ese período de carga extrema hubieses tenido una sesión de calidad encima, el riesgo de lesión muscular o tendinosa habría sido muy alto.
+        </div>
+      </div>
+
+      <p>La <strong>ventana segura</strong> está entre 0.8 y 1.3. Por encima de 1.3 el riesgo empieza a crecer exponencialmente. Por debajo de 0.8 estás desentrenando — no es peligroso, pero pierdes forma.</p>
+
+      <div class="table-scroll"><table>
+        <thead><tr><th>ACWR</th><th>Estado Garmin</th><th>Riesgo</th><th>Qué hacer</th></tr></thead>
+        <tbody>
+          <tr><td style="color:#8b8fa8">&lt; 0.5</td><td>LOW</td><td>Desentrenamiento</td><td>Añade carga gradualmente, +10% máximo por semana</td></tr>
+          <tr><td style="color:#00d4aa">0.5 – 0.8</td><td>LOW</td><td>Muy bajo</td><td>Puedes aumentar carga con seguridad</td></tr>
+          <tr><td style="color:#6c63ff">0.8 – 1.3</td><td>OPTIMAL</td><td>Ninguno — zona ideal</td><td>Mantén y añade calidad. Aquí ocurren las adaptaciones</td></tr>
+          <tr><td style="color:#ffd93d">1.3 – 1.5</td><td>MODERATE / HIGH</td><td>Moderado</td><td>No añadas más carga. Asegura sueño &gt;7.5h</td></tr>
+          <tr><td style="color:#ffa502">1.5 – 2.0</td><td>HIGH</td><td>Alto</td><td>Reduce volumen 30%, solo rodajes suaves</td></tr>
+          <tr><td style="color:#ff4757">&gt; 2.0</td><td>VERY HIGH</td><td><strong>Muy alto</strong></td><td>Descanso activo, no entrenes duro hasta bajar a &lt;1.3</td></tr>
+        </tbody>
+      </table></div>
+
+      <p style="margin-top:12px"><strong>Por qué el ACWR importa más que el volumen total:</strong> puedes hacer 100 km en una semana sin riesgo si llevas meses a 80–90 km semanales (ACWR ≈ 1.1). Pero si llevas 3 semanas a 40 km y de repente haces 100, el ACWR será 2.5 y el riesgo será muy alto, aunque 100 km te parezca poco para otro corredor. <em>No es cuánto haces, es cuánto más de lo habitual estás haciendo.</em></p>
+    </div>
+  </div>
+
+  <!-- BLOQUE AEI -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="method-section">
+      <h3>💨 AEI — Índice de Eficiencia Aeróbica</h3>
+      <p>El <strong>AEI</strong> (Aerobic Efficiency Index) mide cuánta velocidad produces por cada latido cardíaco. Es el indicador más sensible de progreso aeróbico en el día a día — más útil que el VO₂Max para detectar si el entrenamiento está funcionando, porque responde mucho más rápido.</p>
+      <p>Si en enero haces 5:30/km a 145 bpm y en marzo haces 5:10/km a 142 bpm, tu AEI ha mejorado: más velocidad, menos esfuerzo. Eso es lo que buscamos.</p>
+      <div class="formula-box">AEI = velocidad (m/min) ÷ FC media (bpm)
+
+Ejemplo con tu ritmo actual (5:13/km a 140 bpm):
+  velocidad = 1.000 m ÷ 5.22 min = 191.6 m/min
+  AEI = 191.6 ÷ 140 = 1.37
+
+Para mejorar AEI: mismo esfuerzo (FC) → más velocidad, O misma velocidad → menos FC</div>
+      <p>El AEI solo es comparable en condiciones similares: misma ruta o perfil, temperatura parecida, mismo estado de fatiga. Un día caluroso o con mucho desnivel reducirá el AEI sin que hayas empeorado.</p>
+      <div class="benchmark-grid">
+        <div class="benchmark-item"><div class="bval" style="color:#8b8fa8">&lt;1.20</div><div class="blbl">Baja eficiencia</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#4ecdc4">1.20–1.35</div><div class="blbl">Moderado</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#6c63ff">1.35–1.50</div><div class="blbl">Tu zona objetivo</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#ffd93d">&gt;1.50</div><div class="blbl">Alto rendimiento</div></div>
+      </div>
+      <p style="margin-top:10px"><strong>Cómo mejorar el AEI:</strong> el 80% del trabajo aeróbico debe ser en Z1/Z2 (por debajo de 155 bpm). Semana a semana, el corazón se vuelve más eficiente y bombea más sangre por latido (mayor volumen sistólico). Con 6–8 semanas de base aeróbica bien hecha, el AEI sube 0.05–0.10 puntos — equivalente a correr 15–20 segundos/km más rápido al mismo esfuerzo.</p>
+    </div>
+  </div>
+
+  <!-- BLOQUE TRAINING EFFECT + POLARIZACIÓN -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="method-section">
+      <h3>🎯 Training Effect — Calidad del estímulo</h3>
+      <p>Garmin asigna a cada sesión dos puntuaciones de 0 a 5: <strong>Training Effect Aeróbico</strong> y <strong>Training Effect Anaeróbico</strong>. El aeróbico indica cuánto ha contribuido la sesión al desarrollo del motor de resistencia (mitocondrias, capilarización, volumen sistólico). El anaeróbico indica cuánto ha trabajado el sistema de alta intensidad (potencia máxima, velocidad, VO₂Max).</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>TE</th><th>Efecto aeróbico</th><th>Efecto anaeróbico</th></tr></thead>
+        <tbody>
+          <tr><td>0.0 – 1.0</td><td>Sin efecto / recuperación activa</td><td>Sin impacto</td></tr>
+          <tr><td>1.0 – 2.0</td><td>Mantenimiento de la base</td><td>Ligero estímulo</td></tr>
+          <tr><td>2.0 – 3.0</td><td>Mejora moderada de resistencia</td><td>Mejora moderada de potencia</td></tr>
+          <tr><td style="color:#6c63ff">3.0 – 4.0</td><td><strong>Mejora significativa</strong> ← objetivo diario</td><td>Mejora significativa</td></tr>
+          <tr><td style="color:#ffd93d">4.0 – 5.0</td><td>Alta sobrecarga — usar con moderación</td><td>Alta sobrecarga máxima</td></tr>
+        </tbody>
+      </table></div>
+      <p style="margin-top:10px"><strong>Tu distribución en los últimos 28 días:</strong> Base 3 sesiones · Tempo 1 sesiones · Calidad 6 sesiones · Recuperación 0 sesiones. Tu media aeróbica histórica es 1.8 — zona de mantenimiento, que indica que la mayoría de sesiones no producen suficiente estímulo de mejora.</p>
+    </div>
+
+    <div class="method-section">
+      <h3>🔬 Polarization Index — La estructura que lo cambia todo</h3>
+      <p>El <strong>Polarization Index (PI)</strong> mide si tu entrenamiento está bien distribuido o cae en la llamada <em>zona gris</em>. La investigación de Stephen Seiler con atletas de élite mundial (2009) demostró que los mejores corredores, ciclistas y remeros hacen aproximadamente el <strong>80% del volumen en intensidad baja</strong> (conversación fácil) y el <strong>15–20% en intensidad alta</strong> (intervalos, series). Evitan la zona media (tempo/umbral) como entrenamiento dominante.</p>
+      <p>La <strong>zona gris</strong> es el error más común del amateur: entrenar siempre a un ritmo medio que no es suficientemente fácil para recuperarse ni suficientemente duro para crear el estímulo de calidad. Pareces cansado pero no mejoras.</p>
+      <div class="formula-box">PI = % sesiones base/recuperación ÷ % sesiones en zona media (tempo)
+
+PI &gt; 2.5 → entrenamiento polarizado  ✓
+PI 1.5–2.5 → semi-polarizado
+PI &lt; 1.5 → zona gris dominante  ✗ — señal de alarma</div>
+      <p><strong>Cómo detectar la zona gris en tus sesiones:</strong> si el TE aeróbico es siempre 2.5–3.5 y el anaeróbico entre 1.0–2.0, estás en zona gris. Los rodajes fáciles deberían tener TE aeróbico 2.0–3.0 con anaeróbico &lt;0.5. Las sesiones duras deberían tener TE aeróbico 3.5–5.0 con anaeróbico &gt;2.0. Si todos tus entrenamientos se parecen, polariza.</p>
+    </div>
+  </div>
+
+  <!-- BLOQUE SLEEP SCORE -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="method-section">
+      <h3>💤 Sleep Recovery Score — La base de todo</h3>
+      <p>El entrenamiento no te hace más fuerte. Te hace más fuerte <em>después de descansar</em>. Durante el sueño profundo (fase NREM-3), la hipófisis secreta el 70% de la hormona del crecimiento diaria, que es la responsable de reparar las microroturas musculares del entrenamiento. Durante el sueño REM se consolida la memoria motora — literalmente, los gestos técnicos mejoran mientras duermes.</p>
+      <p>Tu media histórica de sueño es <strong>7.1h</strong> con una calidad media de <strong>72/100</strong>. Con &lt;50/100 de calidad, la síntesis proteica muscular cae un 18% (Halson, 2014). Es como entrenar con el depósito de recuperación lleno a la mitad.</p>
+      <div class="formula-box">Sleep Score = (horas_total ÷ 8h × 40) + (sueño_profundo ÷ 1.5h × 30) + (sueño_REM ÷ 1.75h × 20) + proxy_interrupciones(÷10, por % de sueño ligero)
+
+Objetivos por fase:
+  Total: 7.5 – 9h
+  Sueño profundo: ≥ 1.5h (≈20% del total)
+  Sueño REM:      ≥ 1.75h (≈22% del total)
+  Ligero:         el resto (~58%)</div>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Sleep Score</th><th>Decisión de entrenamiento</th><th>Por qué</th></tr></thead>
+        <tbody>
+          <tr><td style="color:#00d4aa">&gt; 70</td><td>Sesión completa — puedes añadir intensidad</td><td>Recuperación óptima, adaptaciones consolidadas</td></tr>
+          <tr><td style="color:#4ecdc4">55 – 70</td><td>Sesión normal — evita máximos absolutos</td><td>Buena recuperación, leve déficit de profundo/REM</td></tr>
+          <tr><td style="color:#ffd93d">40 – 55</td><td>Reduce intensidad 20%, prioriza técnica</td><td>Recuperación parcial — el músculo no reparado completamente</td></tr>
+          <tr><td style="color:#ffa502">25 – 40</td><td>Rodaje muy suave o movilidad</td><td>La hormona del crecimiento no completó su ciclo</td></tr>
+          <tr><td style="color:#ff4757">&lt; 25</td><td><strong>Descanso total</strong> — no entrenes duro</td><td>Entrenamiento duro con este score produce más daño que beneficio</td></tr>
+        </tbody>
+      </table></div>
+      <p style="margin-top:10px"><strong>Palancas para mejorar tu Sleep Score (hoy en 72/100):</strong> hora de dormir constante (±30 min, incluido fin de semana) · no entrenar a &gt;65% FC después de las 19h · habitación a 17–19°C · oscuridad total (el sueño profundo mejora ~30%) · sin cafeína después de las 14h.</p>
+    </div>
+  </div>
+
+  <!-- BLOQUE VO2MAX + ESTADOS -->
+  <div class="card" style="margin-bottom:16px">
+    <div class="method-section">
+      <h3>🎯 VO₂Max — El motor aeróbico</h3>
+      <p>El <strong>VO₂Max</strong> es la cantidad máxima de oxígeno (en ml) que tu cuerpo puede consumir por kg de peso y por minuto durante un esfuerzo máximo. Es el mejor predictor de rendimiento en pruebas de resistencia de más de 5 minutos. Garmin lo estima mediante el algoritmo FirstBeat, que analiza la relación entre FC y velocidad en tus rodajes.</p>
+      <p><strong>Tu rango histórico:</strong> 51–61 ml/kg/min. Actualmente en 55–57, bajando levemente desde el máximo de 61 registrado en tu mejor etapa. Para consolidar el salto al siguiente nivel necesitas superar 58 de forma estable durante 8+ semanas.</p>
+      <div class="formula-box">VDOT (Jack Daniels) — más preciso que VO₂Max para predecir rendimiento:
+VDOT = VO2 / %VO2max
+VO2 = -4.60 + 0.182258·v + 0.000104·v²   (v en m/min)
+%VO2max = 0.80 + 0.1894·e^(−0.012778·t) + 0.2989·e^(−0.1932·t)   (t en min)</div>
+      <div class="benchmark-grid">
+        <div class="benchmark-item"><div class="bval" style="color:#8b8fa8">&lt;45</div><div class="blbl">Principiante</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#4ecdc4">45–55</div><div class="blbl">Intermedio avanzado</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#6c63ff">55–62</div><div class="blbl">Tu zona actual</div></div>
+        <div class="benchmark-item"><div class="bval" style="color:#ffd93d">&gt;62</div><div class="blbl">Elite amateur</div></div>
+      </div>
+      <p style="margin-top:10px"><strong>Cómo sube el VO₂Max:</strong> 80% base aeróbica (Z1/Z2 aumenta el volumen sistólico del corazón) + 20% intervalos VO₂Max (4–6×4 min al 95% FC_max con 3 min recuperación). Sin la base no puedes aguantar los intervalos. Sin los intervalos, la base sola apenas sube el VO₂Max pasados los primeros meses.</p>
+    </div>
+
+    <div class="method-section">
+      <h3>🏷️ Estados de entrenamiento Garmin</h3>
+      <p>Garmin analiza la tendencia de VO₂Max estimado frente a la carga reciente para clasificar tu estado cada 7 días aproximadamente. Es un resumen del CTL/ATL interpretado:</p>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Estado</th><th>Qué significa</th><th>Qué hacer</th></tr></thead>
+        <tbody><tr>
+          <td><span class="status-chip" style="background:#00d4aa20;color:#00d4aa;border:1px solid #00d4aa">Productivo</span> </td>
+          <td>La carga genera adaptación positiva. El cuerpo mejora.</td>
+          <td>Mantén estructura. Puedes añadir un estímulo de calidad.</td>
+        </tr><tr>
+          <td><span class="status-chip" style="background:#4ecdc420;color:#4ecdc4;border:1px solid #4ecdc4">Mantenimiento</span> </td>
+          <td>Entrenas regularmente pero sin progresión clara.</td>
+          <td>Considera aumentar volumen o añadir calidad gradualmente.</td>
+        </tr><tr>
+          <td><span class="status-chip" style="background:#ffd93d20;color:#ffd93d;border:1px solid #ffd93d">Recuperación</span> ⭐</td>
+          <td>El cuerpo asimila carga reciente. Estado transitorio.</td>
+          <td>Actividad suave. No añadas estímulos. Duerme bien.</td>
+        </tr><tr>
+          <td><span class="status-chip" style="background:#6c63ff20;color:#6c63ff;border:1px solid #6c63ff">Pico de forma</span> </td>
+          <td>Máximo estado de forma. Difícil de mantener >2 semanas.</td>
+          <td>Compite. Volumen bajo, sesiones cortas de calidad.</td>
+        </tr><tr>
+          <td><span class="status-chip" style="background:#ff475720;color:#ff4757;border:1px solid #ff4757">Sobrecarga</span> </td>
+          <td>Carga excede capacidad de recuperación. Riesgo lesión.</td>
+          <td>Reduce volumen 20-30%. Prioriza descanso y nutrición.</td>
+        </tr><tr>
+          <td><span class="status-chip" style="background:#8b8fa820;color:#8b8fa8;border:1px solid #8b8fa8">Desentrenamiento</span> </td>
+          <td>Carga insuficiente. Pérdida gradual de adaptaciones.</td>
+          <td>Vuelve progresivamente. 3-4 sesiones suaves/semana.</td>
+        </tr><tr>
+          <td><span class="status-chip" style="background:#ffa50220;color:#ffa502;border:1px solid #ffa502">No productivo</span> </td>
+          <td>Carga presente pero sin generar mejora.</td>
+          <td>Varía estímulos. Revisa descanso, nutrición e hidratación.</td>
+        </tr></tbody>
+      </table></div>
+    </div>
+
+    <div class="method-section">
+      <h3>🔮 Predicciones de rendimiento</h3>
+      <p><strong>VDOT (Jack Daniels):</strong> Predice el tiempo óptimo en cualquier distancia si entrenases específicamente para ella, partiendo de tu VDOT actual.</p>
+      <p><strong>Riegel (1977):</strong> Extrapolación empírica basada en fatiga acumulada. Funciona bien dentro de 2–3x la distancia de referencia.</p>
+      <div class="formula-box">Riegel: T2 = T1 × (D2 ÷ D1)^1.06
+Predicción final = 60% VDOT + 40% Riegel</div>
+      <p>Limitaciones: ambos asumen condiciones óptimas (recuperado, clima neutro, terreno llano). Ajusta +2–3% para carrera real típica.</p>
+    </div>
+  </div>
+
+  <!-- BLOQUE CÓMO SE CONECTAN -->
+  <div class="card">
+    <div class="method-section">
+      <h3>🧠 Cómo se conectan los 8 KPIs — el circuito completo</h3>
+      <p>Los 8 KPIs no son independientes. Forman un sistema de retroalimentación donde cada uno informa al siguiente. Así fluye la información cada mañana:</p>
+      <div style="background:#0f1117;border:1px solid #2a2d3e;border-radius:8px;padding:16px;margin:12px 0;font-size:.83rem;line-height:2">
+        <span style="color:#ffd93d">Sleep Score</span> → ¿el cuerpo pudo recuperarse anoche?<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+        <span style="color:#ff4757">ACWR</span> → ¿la carga acumulada esta semana es segura?<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+        <span style="color:#6c63ff">TSB</span> → ¿tengo más fitness que fatiga hoy?<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+        <span style="color:#00d4aa">Decisión HOY</span> → descanso / suave / base / calidad<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+        <span style="color:#4ecdc4">Training Effect</span> → ¿el estímulo de la sesión fue el correcto?<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+        <span style="color:#a29bfe">AEI</span> → ¿mejora la eficiencia semana a semana?<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+        <span style="color:#ffd93d">CTL</span> → ¿el fitness crónico sube mes a mes?<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;↓<br>
+        <span style="color:#6c63ff">VO₂Max</span> → ¿el motor aeróbico crece? (revisión mensual)
+      </div>
+      <p>Los consejos de la sección Laboratorio son <strong>reglas deterministas basadas en datos</strong>, no IA generativa. El sistema evalúa los 8 KPIs en tiempo real y aplica las recomendaciones de la metodología 80/20 (Seiler, 2010), el modelo impulse-response de Banister (1991) y el índice ACWR de Gabbett (2016).</p>
+      <p style="font-size:.78rem;color:#8b8fa8;margin-top:8px">Referencias: Banister EW (1991) · Gabbett TJ — BJSM (2016) · Halson SL — Sports Medicine (2014) · Plews DJ et al. (2013) · Seiler S &amp; Tønnessen E — Sportscience (2009) · Walker M — Why We Sleep (2017)</p>
+    </div>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+const monthly    = [{"month": "2015-04", "km": 83.0, "km_bike": 0.5, "count": 19, "hrs": 10.2}, {"month": "2015-05", "km": 141.8, "km_bike": 0, "count": 33, "hrs": 25.9}, {"month": "2015-06", "km": 91.8, "km_bike": 0, "count": 31, "hrs": 12.2}, {"month": "2015-07", "km": 78.3, "km_bike": 0, "count": 28, "hrs": 8.2}, {"month": "2015-08", "km": 74.9, "km_bike": 0, "count": 16, "hrs": 10.3}, {"month": "2015-09", "km": 108.6, "km_bike": 0, "count": 32, "hrs": 17.5}, {"month": "2015-10", "km": 162.1, "km_bike": 0, "count": 42, "hrs": 24.2}, {"month": "2015-11", "km": 129.7, "km_bike": 0, "count": 37, "hrs": 18.7}, {"month": "2015-12", "km": 122.2, "km_bike": 0, "count": 23, "hrs": 14.3}, {"month": "2016-01", "km": 158.5, "km_bike": 0, "count": 52, "hrs": 25.6}, {"month": "2016-02", "km": 113.3, "km_bike": 0, "count": 33, "hrs": 18.2}, {"month": "2016-03", "km": 207.6, "km_bike": 0, "count": 48, "hrs": 26.9}, {"month": "2016-04", "km": 162.5, "km_bike": 0, "count": 35, "hrs": 26.0}, {"month": "2016-05", "km": 133.6, "km_bike": 33.1, "count": 44, "hrs": 22.3}, {"month": "2016-06", "km": 126.7, "km_bike": 0, "count": 39, "hrs": 14.3}, {"month": "2016-07", "km": 42.5, "km_bike": 22.0, "count": 12, "hrs": 4.5}, {"month": "2016-08", "km": 41.1, "km_bike": 0, "count": 8, "hrs": 7.3}, {"month": "2016-09", "km": 84.6, "km_bike": 0, "count": 18, "hrs": 11.5}, {"month": "2016-10", "km": 116.3, "km_bike": 0, "count": 29, "hrs": 19.1}, {"month": "2016-11", "km": 93.6, "km_bike": 0, "count": 38, "hrs": 15.7}, {"month": "2017-05", "km": 0.1, "km_bike": 0, "count": 2, "hrs": 0.1}, {"month": "2017-06", "km": 56.9, "km_bike": 0, "count": 23, "hrs": 6.4}, {"month": "2017-07", "km": 37.9, "km_bike": 133.3, "count": 21, "hrs": 8.5}, {"month": "2017-08", "km": 104.8, "km_bike": 12.3, "count": 17, "hrs": 11.5}, {"month": "2017-10", "km": 161.3, "km_bike": 0, "count": 38, "hrs": 22.5}, {"month": "2017-11", "km": 102.7, "km_bike": 0, "count": 35, "hrs": 16.8}, {"month": "2018-05", "km": 166.0, "km_bike": 0, "count": 59, "hrs": 25.3}, {"month": "2018-07", "km": 177.1, "km_bike": 0, "count": 27, "hrs": 14.7}, {"month": "2018-08", "km": 213.0, "km_bike": 0, "count": 22, "hrs": 21.0}, {"month": "2018-09", "km": 72.5, "km_bike": 0, "count": 17, "hrs": 11.2}, {"month": "2018-12", "km": 104.0, "km_bike": 0, "count": 29, "hrs": 19.7}, {"month": "2019-01", "km": 163.1, "km_bike": 0, "count": 37, "hrs": 28.8}, {"month": "2019-02", "km": 139.2, "km_bike": 0, "count": 45, "hrs": 24.6}, {"month": "2019-03", "km": 156.1, "km_bike": 0.0, "count": 65, "hrs": 30.0}, {"month": "2019-04", "km": 143.8, "km_bike": 0.0, "count": 95, "hrs": 32.8}, {"month": "2019-05", "km": 79.5, "km_bike": 0.0, "count": 40, "hrs": 14.7}, {"month": "2019-06", "km": 75.2, "km_bike": 0, "count": 31, "hrs": 10.7}, {"month": "2019-07", "km": 101.5, "km_bike": 0, "count": 18, "hrs": 10.1}, {"month": "2019-08", "km": 108.7, "km_bike": 24.6, "count": 31, "hrs": 19.8}, {"month": "2019-09", "km": 90.4, "km_bike": 0, "count": 30, "hrs": 13.6}, {"month": "2019-10", "km": 151.3, "km_bike": 0.0, "count": 62, "hrs": 29.2}, {"month": "2019-11", "km": 115.9, "km_bike": 0.0, "count": 47, "hrs": 24.2}, {"month": "2019-12", "km": 53.4, "km_bike": 0.0, "count": 25, "hrs": 11.8}, {"month": "2020-01", "km": 116.3, "km_bike": 0.0, "count": 36, "hrs": 21.7}, {"month": "2020-02", "km": 79.5, "km_bike": 0.0, "count": 29, "hrs": 20.9}, {"month": "2020-03", "km": 51.5, "km_bike": 0.0, "count": 12, "hrs": 10.2}, {"month": "2020-04", "km": 0.1, "km_bike": 0, "count": 5, "hrs": 2.3}, {"month": "2020-05", "km": 62.8, "km_bike": 0, "count": 14, "hrs": 8.7}, {"month": "2020-06", "km": 32.0, "km_bike": 0, "count": 10, "hrs": 2.9}, {"month": "2020-07", "km": 44.9, "km_bike": 0.0, "count": 16, "hrs": 8.4}, {"month": "2020-08", "km": 25.3, "km_bike": 0.0, "count": 7, "hrs": 3.3}, {"month": "2020-10", "km": 26.5, "km_bike": 0, "count": 11, "hrs": 7.5}, {"month": "2020-11", "km": 65.0, "km_bike": 0, "count": 26, "hrs": 18.5}, {"month": "2020-12", "km": 48.2, "km_bike": 0, "count": 21, "hrs": 18.0}, {"month": "2021-01", "km": 29.4, "km_bike": 0, "count": 10, "hrs": 7.5}, {"month": "2021-02", "km": 82.3, "km_bike": 0, "count": 20, "hrs": 14.0}, {"month": "2021-03", "km": 79.9, "km_bike": 0, "count": 19, "hrs": 11.6}, {"month": "2021-04", "km": 69.0, "km_bike": 0, "count": 28, "hrs": 23.1}, {"month": "2021-05", "km": 93.7, "km_bike": 0, "count": 40, "hrs": 30.6}, {"month": "2021-06", "km": 70.8, "km_bike": 0, "count": 33, "hrs": 17.0}, {"month": "2021-07", "km": 13.6, "km_bike": 0.0, "count": 12, "hrs": 8.1}, {"month": "2021-08", "km": 52.1, "km_bike": 0.0, "count": 15, "hrs": 10.8}, {"month": "2021-09", "km": 70.9, "km_bike": 0.0, "count": 22, "hrs": 15.4}, {"month": "2021-10", "km": 83.3, "km_bike": 0.0, "count": 28, "hrs": 19.7}, {"month": "2021-11", "km": 104.4, "km_bike": 0.0, "count": 33, "hrs": 17.1}, {"month": "2021-12", "km": 100.5, "km_bike": 0.0, "count": 41, "hrs": 16.8}, {"month": "2022-01", "km": 106.5, "km_bike": 0.0, "count": 41, "hrs": 19.2}, {"month": "2022-02", "km": 71.2, "km_bike": 0.0, "count": 37, "hrs": 19.4}, {"month": "2022-03", "km": 160.9, "km_bike": 0.0, "count": 38, "hrs": 28.5}, {"month": "2022-04", "km": 88.6, "km_bike": 0.0, "count": 37, "hrs": 21.1}, {"month": "2022-05", "km": 67.5, "km_bike": 0.0, "count": 100, "hrs": 26.5}, {"month": "2022-06", "km": 104.8, "km_bike": 0.0, "count": 52, "hrs": 22.3}, {"month": "2022-07", "km": 73.2, "km_bike": 0.0, "count": 34, "hrs": 23.4}, {"month": "2022-08", "km": 95.4, "km_bike": 0.0, "count": 27, "hrs": 16.8}, {"month": "2022-09", "km": 113.1, "km_bike": 0.0, "count": 39, "hrs": 25.5}, {"month": "2022-10", "km": 206.2, "km_bike": 0.0, "count": 52, "hrs": 34.2}, {"month": "2022-11", "km": 184.5, "km_bike": 0.0, "count": 40, "hrs": 31.7}, {"month": "2022-12", "km": 134.9, "km_bike": 0.0, "count": 48, "hrs": 26.6}, {"month": "2023-01", "km": 87.3, "km_bike": 0.0, "count": 46, "hrs": 25.4}, {"month": "2023-02", "km": 123.1, "km_bike": 0.0, "count": 44, "hrs": 28.4}, {"month": "2023-03", "km": 105.1, "km_bike": 0.0, "count": 57, "hrs": 29.0}, {"month": "2023-04", "km": 122.3, "km_bike": 0.0, "count": 47, "hrs": 31.3}, {"month": "2023-05", "km": 47.2, "km_bike": 0.0, "count": 31, "hrs": 19.2}, {"month": "2023-06", "km": 43.3, "km_bike": 0.0, "count": 24, "hrs": 13.1}, {"month": "2023-07", "km": 48.0, "km_bike": 0.0, "count": 13, "hrs": 10.6}, {"month": "2023-08", "km": 46.6, "km_bike": 0.0, "count": 15, "hrs": 10.0}, {"month": "2023-09", "km": 11.2, "km_bike": 0.0, "count": 7, "hrs": 7.3}, {"month": "2023-10", "km": 21.2, "km_bike": 0.0, "count": 12, "hrs": 9.2}, {"month": "2023-11", "km": 27.0, "km_bike": 0.0, "count": 9, "hrs": 5.8}, {"month": "2023-12", "km": 0, "km_bike": 0.0, "count": 5, "hrs": 4.2}, {"month": "2024-01", "km": 53.5, "km_bike": 0.0, "count": 24, "hrs": 15.9}, {"month": "2024-02", "km": 68.2, "km_bike": 0.0, "count": 30, "hrs": 20.5}, {"month": "2024-03", "km": 63.1, "km_bike": 0.0, "count": 33, "hrs": 19.0}, {"month": "2024-04", "km": 76.5, "km_bike": 0.0, "count": 35, "hrs": 18.9}, {"month": "2024-05", "km": 104.8, "km_bike": 0.0, "count": 29, "hrs": 19.7}, {"month": "2024-06", "km": 69.5, "km_bike": 0.0, "count": 18, "hrs": 11.8}, {"month": "2024-07", "km": 65.1, "km_bike": 0.0, "count": 15, "hrs": 6.8}, {"month": "2024-08", "km": 133.0, "km_bike": 0.0, "count": 37, "hrs": 21.3}, {"month": "2024-09", "km": 92.8, "km_bike": 0.0, "count": 24, "hrs": 18.9}, {"month": "2024-10", "km": 139.3, "km_bike": 326.2, "count": 37, "hrs": 43.8}, {"month": "2024-11", "km": 50.3, "km_bike": 56.9, "count": 14, "hrs": 12.1}, {"month": "2024-12", "km": 107.9, "km_bike": 77.2, "count": 30, "hrs": 16.0}, {"month": "2025-01", "km": 87.8, "km_bike": 277.1, "count": 33, "hrs": 25.3}, {"month": "2025-02", "km": 33.8, "km_bike": 156.9, "count": 33, "hrs": 26.0}, {"month": "2025-03", "km": 36.7, "km_bike": 242.1, "count": 23, "hrs": 21.7}, {"month": "2025-04", "km": 6.3, "km_bike": 130.2, "count": 12, "hrs": 9.9}, {"month": "2025-05", "km": 63.1, "km_bike": 253.0, "count": 20, "hrs": 18.6}, {"month": "2025-06", "km": 27.3, "km_bike": 0, "count": 52, "hrs": 9.4}, {"month": "2025-07", "km": 58.8, "km_bike": 0, "count": 36, "hrs": 11.1}, {"month": "2025-08", "km": 48.2, "km_bike": 175.5, "count": 33, "hrs": 15.1}, {"month": "2025-09", "km": 44.1, "km_bike": 0.1, "count": 41, "hrs": 9.8}, {"month": "2025-10", "km": 78.8, "km_bike": 6.9, "count": 36, "hrs": 11.1}, {"month": "2025-11", "km": 69.6, "km_bike": 0, "count": 21, "hrs": 11.8}, {"month": "2025-12", "km": 91.4, "km_bike": 0.1, "count": 31, "hrs": 14.7}, {"month": "2026-01", "km": 85.7, "km_bike": 0.7, "count": 30, "hrs": 12.3}, {"month": "2026-02", "km": 119.8, "km_bike": 0.0, "count": 37, "hrs": 15.2}, {"month": "2026-03", "km": 93.0, "km_bike": 56.4, "count": 26, "hrs": 18.2}, {"month": "2026-04", "km": 134.8, "km_bike": 0, "count": 35, "hrs": 16.1}, {"month": "2026-05", "km": 140.1, "km_bike": 0, "count": 35, "hrs": 15.7}, {"month": "2026-06", "km": 108.4, "km_bike": 0, "count": 25, "hrs": 11.8}, {"month": "2026-07", "km": 104.0, "km_bike": 0, "count": 32, "hrs": 10.9}, {"month": "2026-08", "km": 181.9, "km_bike": 0, "count": 21, "hrs": 17.5}, {"month": "2026-09", "km": 78.4, "km_bike": 0, "count": 18, "hrs": 12.7}, {"month": "2026-10", "km": 97.6, "km_bike": 0, "count": 12, "hrs": 8.0}, {"month": "2026-11", "km": 106.9, "km_bike": 0, "count": 10, "hrs": 8.8}];
+const paceEvol   = [{"year": "2015", "p10": 276.5, "p50": 308.1, "p75": 376.6, "count": 96}, {"year": "2016", "p10": 271.3, "p50": 323.5, "p75": 606.4, "count": 121}, {"year": "2017", "p10": 265.4, "p50": 297.7, "p75": 334.1, "count": 39}, {"year": "2018", "p10": 279.8, "p50": 304.1, "p75": 346.5, "count": 42}, {"year": "2019", "p10": 266.9, "p50": 298.1, "p75": 481.9, "count": 115}, {"year": "2020", "p10": 282.2, "p50": 322.2, "p75": 449.7, "count": 60}, {"year": "2021", "p10": 264.1, "p50": 298.1, "p75": 494.8, "count": 112}, {"year": "2022", "p10": 265.4, "p50": 296.7, "p75": 341.1, "count": 144}, {"year": "2023", "p10": 273.5, "p50": 299.0, "p75": 345.8, "count": 63}, {"year": "2024", "p10": 257.8, "p50": 295.0, "p75": 317.2, "count": 118}, {"year": "2025", "p10": 271.8, "p50": 300.9, "p75": 338.7, "count": 86}, {"year": "2026", "p10": 259.9, "p50": 304.1, "p75": 321.4, "count": 152}];
+const hrEvol     = [{"year": "2015", "avg": 160.4}, {"year": "2016", "avg": 160.6}, {"year": "2018", "avg": 142.3}, {"year": "2019", "avg": 146.9}, {"year": "2020", "avg": 145.9}, {"year": "2021", "avg": 142.5}, {"year": "2022", "avg": 150.4}, {"year": "2023", "avg": 149.6}, {"year": "2024", "avg": 151.8}, {"year": "2025", "avg": 148.8}, {"year": "2026", "avg": 149.0}];
+const vo2Data    = [{"date": "2018-12-04", "vo2": 55.0, "age": "20"}, {"date": "2019-01-31", "vo2": 56.0, "age": "20"}, {"date": "2019-02-12", "vo2": 57.0, "age": "20"}, {"date": "2019-03-11", "vo2": 57.0, "age": "20"}, {"date": "2019-04-11", "vo2": 57.0, "age": "20"}, {"date": "2019-05-02", "vo2": 57.0, "age": "20"}, {"date": "2019-06-01", "vo2": 57.0, "age": "20"}, {"date": "2019-07-03", "vo2": 56.0, "age": "20"}, {"date": "2019-08-02", "vo2": 56.0, "age": "20"}, {"date": "2019-09-02", "vo2": 56.0, "age": "20"}, {"date": "2019-10-21", "vo2": 58.0, "age": "20"}, {"date": "2019-11-12", "vo2": 58.0, "age": "20"}, {"date": "2019-12-10", "vo2": 58.0, "age": "20"}, {"date": "2020-01-01", "vo2": 57.0, "age": "20"}, {"date": "2020-05-03", "vo2": 56.0, "age": "20"}, {"date": "2020-06-29", "vo2": 54.0, "age": "20"}, {"date": "2020-07-02", "vo2": 54.0, "age": "20"}, {"date": "2020-08-06", "vo2": 54.0, "age": "20"}, {"date": "2020-10-07", "vo2": 54.0, "age": "20"}, {"date": "2020-11-01", "vo2": 54.0, "age": "20"}, {"date": "2020-12-20", "vo2": 54.0, "age": "20"}, {"date": "2021-01-09", "vo2": 54.0, "age": "20"}, {"date": "2021-02-16", "vo2": 54.0, "age": "20"}, {"date": "2021-03-28", "vo2": 55.0, "age": "20"}, {"date": "2021-04-07", "vo2": 55.0, "age": "20"}, {"date": "2021-05-05", "vo2": 55.0, "age": "20"}, {"date": "2021-06-03", "vo2": 56.0, "age": "20"}, {"date": "2021-07-09", "vo2": 56.0, "age": "20"}, {"date": "2021-08-01", "vo2": 56.0, "age": "20"}, {"date": "2021-09-09", "vo2": 56.0, "age": "20"}, {"date": "2021-10-03", "vo2": 57.0, "age": "20"}, {"date": "2021-11-11", "vo2": 57.0, "age": "20"}, {"date": "2021-12-04", "vo2": 57.0, "age": "20"}, {"date": "2022-01-25", "vo2": 61.0, "age": "20"}, {"date": "2022-02-01", "vo2": 60.0, "age": "20"}, {"date": "2022-03-01", "vo2": 59.0, "age": "20"}, {"date": "2022-04-01", "vo2": 59.0, "age": "20"}, {"date": "2022-05-05", "vo2": 59.0, "age": "20"}, {"date": "2022-06-11", "vo2": 59.0, "age": "20"}, {"date": "2022-07-02", "vo2": 60.0, "age": "20"}, {"date": "2022-09-20", "vo2": 57.0, "age": "20"}, {"date": "2022-10-19", "vo2": 59.0, "age": "20"}, {"date": "2022-11-04", "vo2": 60.0, "age": "20"}, {"date": "2022-12-01", "vo2": 58.0, "age": "20"}, {"date": "2023-01-05", "vo2": 57.0, "age": "20"}, {"date": "2023-02-02", "vo2": 56.0, "age": "20"}, {"date": "2023-03-17", "vo2": 56.0, "age": "20"}, {"date": "2023-04-15", "vo2": 58.0, "age": "20"}, {"date": "2023-05-04", "vo2": 58.0, "age": "20"}, {"date": "2023-06-27", "vo2": 57.0, "age": "20"}, {"date": "2023-07-04", "vo2": 57.0, "age": "20"}, {"date": "2023-08-07", "vo2": 56.0, "age": "20"}, {"date": "2023-10-25", "vo2": 52.0, "age": "20"}, {"date": "2023-11-12", "vo2": 52.0, "age": "20"}, {"date": "2024-01-30", "vo2": 54.0, "age": "20"}, {"date": "2024-02-13", "vo2": 56.0, "age": "20"}, {"date": "2024-03-24", "vo2": 57.0, "age": "20"}, {"date": "2024-04-01", "vo2": 57.0, "age": "20"}, {"date": "2024-05-01", "vo2": 57.0, "age": "20"}, {"date": "2024-06-04", "vo2": 57.0, "age": "20"}, {"date": "2024-07-03", "vo2": 57.0, "age": "20"}, {"date": "2024-08-30", "vo2": 57.0, "age": "20"}, {"date": "2024-09-22", "vo2": 58.0, "age": "20"}, {"date": "2024-10-17", "vo2": 59.0, "age": "20"}, {"date": "2024-11-05", "vo2": 58.0, "age": "20"}, {"date": "2024-12-18", "vo2": 59.0, "age": "20"}, {"date": "2025-01-02", "vo2": 59.0, "age": "20"}, {"date": "2025-02-07", "vo2": 59.0, "age": "20"}, {"date": "2025-03-06", "vo2": 57.0, "age": "20"}, {"date": "2025-04-25", "vo2": 56.0, "age": "20"}, {"date": "2025-05-06", "vo2": 57.0, "age": "20"}, {"date": "2025-06-05", "vo2": 57.0, "age": "20"}, {"date": "2025-07-12", "vo2": 57.0, "age": "20"}, {"date": "2025-08-12", "vo2": 57.0, "age": "20"}, {"date": "2025-09-14", "vo2": 57.0, "age": "20"}, {"date": "2025-10-05", "vo2": 58.0, "age": "20"}, {"date": "2025-11-09", "vo2": 57.0, "age": "20"}, {"date": "2025-12-03", "vo2": 57.0, "age": "20"}, {"date": "2026-01-11", "vo2": 57.0, "age": "20"}, {"date": "2026-02-03", "vo2": 58.0, "age": "20"}, {"date": "2026-03-04", "vo2": 55.0, "age": "20"}, {"date": "2026-04-03", "vo2": 55.0, "age": "20"}, {"date": "2026-05-03", "vo2": 55.0, "age": "20"}];
+const load2y     = [{"date": "2024-11-25", "load": 327, "min": 145, "max": 330}, {"date": "2024-11-26", "load": 196, "min": 145, "max": 330}, {"date": "2024-11-28", "load": 119, "min": 182, "max": 391}, {"date": "2024-11-29", "load": 119, "min": 182, "max": 391}, {"date": "2024-11-30", "load": 119, "min": 182, "max": 391}, {"date": "2024-12-01", "load": 342, "min": 220, "max": 503}, {"date": "2024-12-02", "load": 342, "min": 220, "max": 503}, {"date": "2024-12-03", "load": 598, "min": 261, "max": 607}, {"date": "2024-12-04", "load": 677, "min": 261, "max": 607}, {"date": "2024-12-05", "load": 558, "min": 261, "max": 607}, {"date": "2024-12-06", "load": 659, "min": 261, "max": 607}, {"date": "2024-12-07", "load": 659, "min": 261, "max": 607}, {"date": "2024-12-08", "load": 436, "min": 261, "max": 607}, {"date": "2024-12-09", "load": 582, "min": 261, "max": 607}, {"date": "2024-12-10", "load": 455, "min": 330, "max": 735}, {"date": "2024-12-11", "load": 376, "min": 261, "max": 607}, {"date": "2024-12-12", "load": 469, "min": 261, "max": 607}, {"date": "2024-12-13", "load": 368, "min": 261, "max": 607}, {"date": "2024-12-14", "load": 368, "min": 261, "max": 607}, {"date": "2024-12-15", "load": 368, "min": 261, "max": 607}, {"date": "2024-12-16", "load": 337, "min": 261, "max": 607}, {"date": "2024-12-17", "load": 268, "min": 261, "max": 607}, {"date": "2024-12-18", "load": 362, "min": 261, "max": 607}, {"date": "2024-12-19", "load": 336, "min": 261, "max": 607}, {"date": "2024-12-20", "load": 427, "min": 261, "max": 607}, {"date": "2024-12-21", "load": 427, "min": 261, "max": 607}, {"date": "2024-12-22", "load": 427, "min": 261, "max": 607}, {"date": "2024-12-23", "load": 345, "min": 330, "max": 735}, {"date": "2024-12-24", "load": 285, "min": 330, "max": 735}, {"date": "2024-12-25", "load": 191, "min": 330, "max": 735}, {"date": "2024-12-26", "load": 171, "min": 261, "max": 607}, {"date": "2024-12-27", "load": 97, "min": 261, "max": 607}, {"date": "2024-12-29", "load": 175, "min": 261, "max": 607}, {"date": "2024-12-30", "load": 234, "min": 261, "max": 607}, {"date": "2024-12-31", "load": 279, "min": 261, "max": 607}, {"date": "2025-01-01", "load": 279, "min": 220, "max": 503}, {"date": "2025-01-02", "load": 444, "min": 261, "max": 607}, {"date": "2025-01-03", "load": 486, "min": 261, "max": 607}, {"date": "2025-01-04", "load": 486, "min": 261, "max": 607}, {"date": "2025-01-05", "load": 529, "min": 261, "max": 607}, {"date": "2025-01-06", "load": 437, "min": 261, "max": 607}, {"date": "2025-01-07", "load": 392, "min": 261, "max": 607}, {"date": "2025-01-08", "load": 487, "min": 261, "max": 607}, {"date": "2025-01-09", "load": 323, "min": 261, "max": 607}, {"date": "2025-01-10", "load": 362, "min": 261, "max": 607}, {"date": "2025-01-11", "load": 362, "min": 261, "max": 607}, {"date": "2025-01-12", "load": 241, "min": 261, "max": 607}, {"date": "2025-01-13", "load": 366, "min": 261, "max": 607}, {"date": "2025-01-14", "load": 435, "min": 261, "max": 607}, {"date": "2025-01-15", "load": 427, "min": 261, "max": 607}, {"date": "2025-01-16", "load": 379, "min": 261, "max": 607}, {"date": "2025-01-17", "load": 351, "min": 261, "max": 607}, {"date": "2025-01-18", "load": 485, "min": 261, "max": 607}, {"date": "2025-01-19", "load": 517, "min": 261, "max": 607}, {"date": "2025-01-20", "load": 392, "min": 261, "max": 607}, {"date": "2025-01-21", "load": 417, "min": 261, "max": 607}, {"date": "2025-01-22", "load": 333, "min": 261, "max": 607}, {"date": "2025-01-23", "load": 411, "min": 261, "max": 607}, {"date": "2025-01-24", "load": 341, "min": 261, "max": 607}, {"date": "2025-01-25", "load": 361, "min": 330, "max": 735}, {"date": "2025-01-26", "load": 329, "min": 330, "max": 735}, {"date": "2025-01-27", "load": 356, "min": 261, "max": 607}, {"date": "2025-01-28", "load": 457, "min": 330, "max": 735}, {"date": "2025-01-29", "load": 481, "min": 330, "max": 735}, {"date": "2025-01-30", "load": 489, "min": 330, "max": 735}, {"date": "2025-01-31", "load": 489, "min": 261, "max": 607}, {"date": "2025-02-01", "load": 335, "min": 261, "max": 607}, {"date": "2025-02-02", "load": 362, "min": 261, "max": 607}, {"date": "2025-02-03", "load": 335, "min": 261, "max": 607}, {"date": "2025-02-04", "load": 209, "min": 261, "max": 607}, {"date": "2025-02-05", "load": 182, "min": 261, "max": 607}, {"date": "2025-02-06", "load": 98, "min": 261, "max": 607}, {"date": "2025-02-07", "load": 203, "min": 261, "max": 607}, {"date": "2025-02-08", "load": 203, "min": 261, "max": 607}, {"date": "2025-02-09", "load": 176, "min": 261, "max": 607}, {"date": "2025-02-10", "load": 268, "min": 261, "max": 607}, {"date": "2025-02-11", "load": 332, "min": 261, "max": 607}, {"date": "2025-02-12", "load": 332, "min": 261, "max": 607}, {"date": "2025-02-13", "load": 348, "min": 261, "max": 607}, {"date": "2025-02-14", "load": 245, "min": 261, "max": 607}, {"date": "2025-02-15", "load": 245, "min": 220, "max": 503}, {"date": "2025-02-16", "load": 407, "min": 261, "max": 607}, {"date": "2025-02-17", "load": 359, "min": 261, "max": 607}, {"date": "2025-02-18", "load": 231, "min": 261, "max": 607}, {"date": "2025-02-19", "load": 305, "min": 261, "max": 607}, {"date": "2025-02-20", "load": 408, "min": 261, "max": 607}, {"date": "2025-02-21", "load": 420, "min": 261, "max": 607}, {"date": "2025-02-22", "load": 262, "min": 220, "max": 503}, {"date": "2025-02-23", "load": 262, "min": 220, "max": 503}, {"date": "2025-02-24", "load": 218, "min": 220, "max": 503}, {"date": "2025-02-25", "load": 261, "min": 182, "max": 391}, {"date": "2025-02-26", "load": 187, "min": 182, "max": 391}, {"date": "2025-02-27", "load": 124, "min": 182, "max": 391}, {"date": "2025-02-28", "load": 170, "min": 182, "max": 391}, {"date": "2025-03-01", "load": 166, "min": 182, "max": 391}, {"date": "2025-03-02", "load": 166, "min": 182, "max": 391}, {"date": "2025-03-03", "load": 232, "min": 220, "max": 503}, {"date": "2025-03-04", "load": 184, "min": 182, "max": 391}, {"date": "2025-03-05", "load": 186, "min": 182, "max": 391}, {"date": "2025-03-06", "load": 260, "min": 220, "max": 503}, {"date": "2025-03-07", "load": 212, "min": 220, "max": 503}, {"date": "2025-03-08", "load": 212, "min": 220, "max": 503}, {"date": "2025-03-09", "load": 381, "min": 261, "max": 607}, {"date": "2025-03-10", "load": 379, "min": 220, "max": 503}, {"date": "2025-03-11", "load": 387, "min": 220, "max": 503}, {"date": "2025-03-12", "load": 385, "min": 220, "max": 503}, {"date": "2025-03-13", "load": 243, "min": 220, "max": 503}, {"date": "2025-03-14", "load": 334, "min": 220, "max": 503}, {"date": "2025-03-15", "load": 334, "min": 182, "max": 391}, {"date": "2025-03-16", "load": 165, "min": 182, "max": 391}, {"date": "2025-03-17", "load": 101, "min": 182, "max": 391}, {"date": "2025-03-18", "load": 93, "min": 182, "max": 391}, {"date": "2025-03-19", "load": 93, "min": 145, "max": 330}, {"date": "2025-03-20", "load": 91, "min": 145, "max": 330}, {"date": "2025-03-21", "load": 34, "min": 145, "max": 330}, {"date": "2025-03-22", "load": 34, "min": 145, "max": 330}, {"date": "2025-03-23", "load": 144, "min": 145, "max": 330}, {"date": "2025-03-24", "load": 144, "min": 145, "max": 330}, {"date": "2025-03-25", "load": 144, "min": 145, "max": 330}, {"date": "2025-03-26", "load": 195, "min": 145, "max": 330}, {"date": "2025-03-27", "load": 222, "min": 145, "max": 330}, {"date": "2025-03-28", "load": 300, "min": 182, "max": 391}, {"date": "2025-03-29", "load": 409, "min": 182, "max": 391}, {"date": "2025-03-30", "load": 299, "min": 182, "max": 391}, {"date": "2025-03-31", "load": 358, "min": 182, "max": 391}, {"date": "2025-04-01", "load": 364, "min": 182, "max": 391}, {"date": "2025-04-02", "load": 313, "min": 182, "max": 391}, {"date": "2025-04-03", "load": 286, "min": 145, "max": 330}, {"date": "2025-04-04", "load": 174, "min": 145, "max": 330}, {"date": "2025-04-05", "load": 65, "min": 145, "max": 330}, {"date": "2025-04-06", "load": 65, "min": 145, "max": 330}, {"date": "2025-04-07", "load": 78, "min": 145, "max": 330}, {"date": "2025-04-08", "load": 72, "min": 145, "max": 330}, {"date": "2025-04-09", "load": 72, "min": 145, "max": 330}, {"date": "2025-04-10", "load": 72, "min": 145, "max": 330}, {"date": "2025-04-11", "load": 74, "min": 145, "max": 330}, {"date": "2025-04-12", "load": 74, "min": 145, "max": 330}, {"date": "2025-04-13", "load": 74, "min": 145, "max": 330}, {"date": "2025-04-14", "load": 2, "min": 145, "max": 330}, {"date": "2025-04-15", "load": 2, "min": 145, "max": 330}, {"date": "2025-04-16", "load": 2, "min": 145, "max": 330}, {"date": "2025-04-17", "load": 2, "min": 145, "max": 330}, {"date": "2025-04-19", "load": 100, "min": 145, "max": 330}, {"date": "2025-04-20", "load": 100, "min": 145, "max": 330}, {"date": "2025-04-21", "load": 169, "min": 145, "max": 330}, {"date": "2025-04-22", "load": 169, "min": 145, "max": 330}, {"date": "2025-04-23", "load": 169, "min": 145, "max": 330}, {"date": "2025-04-24", "load": 169, "min": 145, "max": 330}, {"date": "2025-04-25", "load": 253, "min": 145, "max": 330}, {"date": "2025-04-26", "load": 153, "min": 145, "max": 330}, {"date": "2025-04-27", "load": 153, "min": 145, "max": 330}, {"date": "2025-04-28", "load": 84, "min": 145, "max": 330}, {"date": "2025-04-29", "load": 262, "min": 145, "max": 330}, {"date": "2025-04-30", "load": 262, "min": 145, "max": 330}, {"date": "2025-05-01", "load": 379, "min": 145, "max": 330}, {"date": "2025-05-02", "load": 295, "min": 145, "max": 330}, {"date": "2025-05-03", "load": 694, "min": 182, "max": 391}, {"date": "2025-05-04", "load": 694, "min": 182, "max": 391}, {"date": "2025-05-05", "load": 694, "min": 182, "max": 391}, {"date": "2025-05-06", "load": 609, "min": 220, "max": 503}, {"date": "2025-05-07", "load": 648, "min": 220, "max": 503}, {"date": "2025-05-08", "load": 531, "min": 220, "max": 503}, {"date": "2025-05-09", "load": 531, "min": 220, "max": 503}, {"date": "2025-05-10", "load": 132, "min": 220, "max": 503}, {"date": "2025-05-11", "load": 132, "min": 220, "max": 503}, {"date": "2025-05-12", "load": 132, "min": 220, "max": 503}, {"date": "2025-05-13", "load": 39, "min": 220, "max": 503}, {"date": "2025-05-14", "load": 42, "min": 220, "max": 503}, {"date": "2025-05-15", "load": 176, "min": 261, "max": 607}, {"date": "2025-05-16", "load": 176, "min": 261, "max": 607}, {"date": "2025-05-17", "load": 176, "min": 220, "max": 503}, {"date": "2025-05-18", "load": 176, "min": 220, "max": 503}, {"date": "2025-05-19", "load": 316, "min": 261, "max": 607}, {"date": "2025-05-20", "load": 460, "min": 261, "max": 607}, {"date": "2025-05-21", "load": 425, "min": 261, "max": 607}, {"date": "2025-05-22", "load": 398, "min": 261, "max": 607}, {"date": "2025-05-23", "load": 436, "min": 261, "max": 607}, {"date": "2025-05-24", "load": 436, "min": 261, "max": 607}, {"date": "2025-05-25", "load": 436, "min": 261, "max": 607}, {"date": "2025-05-26", "load": 413, "min": 261, "max": 607}, {"date": "2025-05-27", "load": 277, "min": 261, "max": 607}, {"date": "2025-05-28", "load": 270, "min": 261, "max": 607}, {"date": "2025-05-29", "load": 166, "min": 261, "max": 607}, {"date": "2025-05-30", "load": 128, "min": 261, "max": 607}, {"date": "2025-05-31", "load": 128, "min": 145, "max": 330}, {"date": "2025-06-01", "load": 128, "min": 145, "max": 330}, {"date": "2025-06-02", "load": 11, "min": 145, "max": 330}, {"date": "2025-06-03", "load": 138, "min": 182, "max": 391}, {"date": "2025-06-04", "load": 184, "min": 182, "max": 391}, {"date": "2025-06-05", "load": 285, "min": 182, "max": 391}, {"date": "2025-06-06", "load": 320, "min": 220, "max": 503}, {"date": "2025-06-07", "load": 320, "min": 220, "max": 503}, {"date": "2025-06-08", "load": 320, "min": 220, "max": 503}, {"date": "2025-06-09", "load": 323, "min": 220, "max": 503}, {"date": "2025-06-10", "load": 241, "min": 220, "max": 503}, {"date": "2025-06-11", "load": 282, "min": 220, "max": 503}, {"date": "2025-06-12", "load": 178, "min": 182, "max": 391}, {"date": "2025-06-13", "load": 143, "min": 182, "max": 391}, {"date": "2025-06-14", "load": 143, "min": 182, "max": 391}, {"date": "2025-06-15", "load": 143, "min": 182, "max": 391}, {"date": "2025-06-16", "load": 149, "min": 182, "max": 391}, {"date": "2025-06-17", "load": 196, "min": 145, "max": 330}, {"date": "2025-06-18", "load": 109, "min": 145, "max": 330}, {"date": "2025-06-19", "load": 140, "min": 145, "max": 330}, {"date": "2025-06-20", "load": 164, "min": 145, "max": 330}, {"date": "2025-06-21", "load": 164, "min": 145, "max": 330}, {"date": "2025-06-22", "load": 164, "min": 145, "max": 330}, {"date": "2025-06-23", "load": 212, "min": 145, "max": 330}, {"date": "2025-06-24", "load": 147, "min": 145, "max": 330}, {"date": "2025-06-25", "load": 147, "min": 145, "max": 330}, {"date": "2025-06-26", "load": 116, "min": 145, "max": 330}, {"date": "2025-06-27", "load": 92, "min": 145, "max": 330}, {"date": "2025-06-28", "load": 92, "min": 145, "max": 330}, {"date": "2025-06-29", "load": 92, "min": 145, "max": 330}, {"date": "2025-06-30", "load": 46, "min": 145, "max": 330}, {"date": "2025-07-01", "load": 40, "min": 145, "max": 330}, {"date": "2025-07-02", "load": 77, "min": 145, "max": 330}, {"date": "2025-07-03", "load": 109, "min": 145, "max": 330}, {"date": "2025-07-04", "load": 142, "min": 145, "max": 330}, {"date": "2025-07-05", "load": 142, "min": 145, "max": 330}, {"date": "2025-07-06", "load": 142, "min": 145, "max": 330}, {"date": "2025-07-07", "load": 190, "min": 145, "max": 330}, {"date": "2025-07-08", "load": 175, "min": 145, "max": 330}, {"date": "2025-07-09", "load": 153, "min": 82, "max": 220}, {"date": "2025-07-10", "load": 163, "min": 82, "max": 220}, {"date": "2025-07-11", "load": 130, "min": 82, "max": 220}, {"date": "2025-07-12", "load": 284, "min": 145, "max": 330}, {"date": "2025-07-13", "load": 284, "min": 145, "max": 330}, {"date": "2025-07-14", "load": 258, "min": 145, "max": 330}, {"date": "2025-07-15", "load": 244, "min": 145, "max": 330}, {"date": "2025-07-16", "load": 229, "min": 145, "max": 330}, {"date": "2025-07-17", "load": 187, "min": 145, "max": 330}, {"date": "2025-07-18", "load": 275, "min": 145, "max": 330}, {"date": "2025-07-19", "load": 121, "min": 145, "max": 330}, {"date": "2025-07-20", "load": 121, "min": 145, "max": 330}, {"date": "2025-07-21", "load": 88, "min": 145, "max": 330}, {"date": "2025-07-22", "load": 237, "min": 145, "max": 330}, {"date": "2025-07-23", "load": 237, "min": 145, "max": 330}, {"date": "2025-07-24", "load": 261, "min": 145, "max": 330}, {"date": "2025-07-25", "load": 173, "min": 145, "max": 330}, {"date": "2025-07-26", "load": 173, "min": 145, "max": 330}, {"date": "2025-07-27", "load": 257, "min": 145, "max": 330}, {"date": "2025-07-28", "load": 280, "min": 145, "max": 330}, {"date": "2025-07-29", "load": 131, "min": 145, "max": 330}, {"date": "2025-07-30", "load": 131, "min": 145, "max": 330}, {"date": "2025-07-31", "load": 107, "min": 145, "max": 330}, {"date": "2025-08-01", "load": 107, "min": 145, "max": 330}, {"date": "2025-08-02", "load": 107, "min": 145, "max": 330}, {"date": "2025-08-03", "load": 23, "min": 145, "max": 330}, {"date": "2025-08-04", "load": 2, "min": 145, "max": 330}, {"date": "2025-08-05", "load": 15, "min": 145, "max": 330}, {"date": "2025-08-06", "load": 28, "min": 145, "max": 330}, {"date": "2025-08-07", "load": 28, "min": 145, "max": 330}, {"date": "2025-08-08", "load": 44, "min": 145, "max": 330}, {"date": "2025-08-09", "load": 44, "min": 145, "max": 330}, {"date": "2025-08-10", "load": 44, "min": 145, "max": 330}, {"date": "2025-08-11", "load": 42, "min": 145, "max": 330}, {"date": "2025-08-12", "load": 86, "min": 145, "max": 330}, {"date": "2025-08-13", "load": 73, "min": 145, "max": 330}, {"date": "2025-08-14", "load": 173, "min": 145, "max": 330}, {"date": "2025-08-15", "load": 157, "min": 145, "max": 330}, {"date": "2025-08-16", "load": 157, "min": 145, "max": 330}, {"date": "2025-08-17", "load": 323, "min": 145, "max": 330}, {"date": "2025-08-18", "load": 324, "min": 145, "max": 330}, {"date": "2025-08-19", "load": 281, "min": 145, "max": 330}, {"date": "2025-08-20", "load": 281, "min": 145, "max": 330}, {"date": "2025-08-21", "load": 181, "min": 145, "max": 330}, {"date": "2025-08-22", "load": 181, "min": 145, "max": 330}, {"date": "2025-08-24", "load": 15, "min": 145, "max": 330}, {"date": "2025-08-25", "load": 14, "min": 145, "max": 330}, {"date": "2025-08-26", "load": 22, "min": 145, "max": 330}, {"date": "2025-08-27", "load": 47, "min": 145, "max": 330}, {"date": "2025-08-28", "load": 73, "min": 145, "max": 330}, {"date": "2025-08-29", "load": 88, "min": 145, "max": 330}, {"date": "2025-08-30", "load": 88, "min": 145, "max": 330}, {"date": "2025-08-31", "load": 167, "min": 145, "max": 330}, {"date": "2025-09-01", "load": 182, "min": 145, "max": 330}, {"date": "2025-09-02", "load": 170, "min": 145, "max": 330}, {"date": "2025-09-03", "load": 145, "min": 145, "max": 330}, {"date": "2025-09-04", "load": 119, "min": 145, "max": 330}, {"date": "2025-09-05", "load": 104, "min": 145, "max": 330}, {"date": "2025-09-06", "load": 104, "min": 145, "max": 330}, {"date": "2025-09-07", "load": 25, "min": 145, "max": 330}, {"date": "2025-09-08", "load": 36, "min": 145, "max": 330}, {"date": "2025-09-09", "load": 153, "min": 145, "max": 330}, {"date": "2025-09-10", "load": 227, "min": 145, "max": 330}, {"date": "2025-09-11", "load": 227, "min": 145, "max": 330}, {"date": "2025-09-12", "load": 259, "min": 145, "max": 330}, {"date": "2025-09-13", "load": 259, "min": 145, "max": 330}, {"date": "2025-09-14", "load": 340, "min": 145, "max": 330}, {"date": "2025-09-15", "load": 330, "min": 145, "max": 330}, {"date": "2025-09-16", "load": 222, "min": 145, "max": 330}, {"date": "2025-09-17", "load": 148, "min": 145, "max": 330}, {"date": "2025-09-18", "load": 149, "min": 145, "max": 330}, {"date": "2025-09-19", "load": 125, "min": 145, "max": 330}, {"date": "2025-09-20", "load": 125, "min": 145, "max": 330}, {"date": "2025-09-21", "load": 44, "min": 145, "max": 330}, {"date": "2025-09-22", "load": 76, "min": 145, "max": 330}, {"date": "2025-09-23", "load": 121, "min": 145, "max": 330}, {"date": "2025-09-24", "load": 130, "min": 145, "max": 330}, {"date": "2025-09-25", "load": 129, "min": 145, "max": 330}, {"date": "2025-09-26", "load": 139, "min": 145, "max": 330}, {"date": "2025-09-27", "load": 139, "min": 145, "max": 330}, {"date": "2025-09-28", "load": 139, "min": 145, "max": 330}, {"date": "2025-09-29", "load": 141, "min": 145, "max": 330}, {"date": "2025-09-30", "load": 110, "min": 145, "max": 330}, {"date": "2025-10-01", "load": 116, "min": 145, "max": 330}, {"date": "2025-10-02", "load": 137, "min": 145, "max": 330}, {"date": "2025-10-03", "load": 191, "min": 145, "max": 330}, {"date": "2025-10-04", "load": 191, "min": 145, "max": 330}, {"date": "2025-10-05", "load": 290, "min": 145, "max": 330}, {"date": "2025-10-06", "load": 240, "min": 145, "max": 330}, {"date": "2025-10-07", "load": 230, "min": 145, "max": 330}, {"date": "2025-10-08", "load": 229, "min": 145, "max": 330}, {"date": "2025-10-09", "load": 208, "min": 145, "max": 330}, {"date": "2025-10-10", "load": 157, "min": 145, "max": 330}, {"date": "2025-10-11", "load": 157, "min": 145, "max": 330}, {"date": "2025-10-12", "load": 258, "min": 145, "max": 330}, {"date": "2025-10-13", "load": 289, "min": 145, "max": 330}, {"date": "2025-10-14", "load": 266, "min": 145, "max": 330}, {"date": "2025-10-15", "load": 252, "min": 145, "max": 330}, {"date": "2025-10-16", "load": 264, "min": 145, "max": 330}, {"date": "2025-10-17", "load": 243, "min": 145, "max": 330}, {"date": "2025-10-18", "load": 316, "min": 145, "max": 330}, {"date": "2025-10-19", "load": 116, "min": 145, "max": 330}, {"date": "2025-10-20", "load": 133, "min": 145, "max": 330}, {"date": "2025-10-21", "load": 148, "min": 145, "max": 330}, {"date": "2025-10-22", "load": 148, "min": 145, "max": 330}, {"date": "2025-10-23", "load": 136, "min": 145, "max": 330}, {"date": "2025-10-24", "load": 213, "min": 145, "max": 330}, {"date": "2025-10-25", "load": 140, "min": 145, "max": 330}, {"date": "2025-10-26", "load": 140, "min": 145, "max": 330}, {"date": "2025-10-27", "load": 118, "min": 145, "max": 330}, {"date": "2025-10-28", "load": 103, "min": 145, "max": 330}, {"date": "2025-10-29", "load": 215, "min": 145, "max": 330}, {"date": "2025-10-30", "load": 225, "min": 145, "max": 330}, {"date": "2025-10-31", "load": 148, "min": 145, "max": 330}, {"date": "2025-11-01", "load": 148, "min": 145, "max": 330}, {"date": "2025-11-02", "load": 148, "min": 145, "max": 330}, {"date": "2025-11-03", "load": 133, "min": 145, "max": 330}, {"date": "2025-11-04", "load": 141, "min": 145, "max": 330}, {"date": "2025-11-05", "load": 29, "min": 145, "max": 330}, {"date": "2025-11-06", "load": 45, "min": 145, "max": 330}, {"date": "2025-11-07", "load": 45, "min": 145, "max": 330}, {"date": "2025-11-08", "load": 45, "min": 145, "max": 330}, {"date": "2025-11-09", "load": 141, "min": 145, "max": 330}, {"date": "2025-11-10", "load": 137, "min": 145, "max": 330}, {"date": "2025-11-11", "load": 212, "min": 145, "max": 330}, {"date": "2025-11-12", "load": 233, "min": 145, "max": 330}, {"date": "2025-11-13", "load": 316, "min": 145, "max": 330}, {"date": "2025-11-14", "load": 362, "min": 145, "max": 330}, {"date": "2025-11-15", "load": 362, "min": 145, "max": 330}, {"date": "2025-11-16", "load": 266, "min": 145, "max": 330}, {"date": "2025-11-17", "load": 259, "min": 145, "max": 330}, {"date": "2025-11-18", "load": 200, "min": 145, "max": 330}, {"date": "2025-11-19", "load": 179, "min": 145, "max": 330}, {"date": "2025-11-20", "load": 116, "min": 145, "max": 330}, {"date": "2025-11-21", "load": 70, "min": 145, "max": 330}, {"date": "2025-11-22", "load": 70, "min": 145, "max": 330}, {"date": "2025-11-23", "load": 70, "min": 145, "max": 330}, {"date": "2025-11-24", "load": 77, "min": 145, "max": 330}, {"date": "2025-11-25", "load": 73, "min": 145, "max": 330}, {"date": "2025-11-26", "load": 89, "min": 145, "max": 330}, {"date": "2025-11-27", "load": 43, "min": 145, "max": 330}, {"date": "2025-11-28", "load": 53, "min": 145, "max": 330}, {"date": "2025-11-30", "load": 172, "min": 145, "max": 330}, {"date": "2025-12-01", "load": 165, "min": 145, "max": 330}, {"date": "2025-12-02", "load": 154, "min": 145, "max": 330}, {"date": "2025-12-03", "load": 234, "min": 145, "max": 330}, {"date": "2025-12-04", "load": 258, "min": 145, "max": 330}, {"date": "2025-12-05", "load": 248, "min": 145, "max": 330}, {"date": "2025-12-06", "load": 248, "min": 145, "max": 330}, {"date": "2025-12-07", "load": 129, "min": 145, "max": 330}, {"date": "2025-12-08", "load": 232, "min": 145, "max": 330}, {"date": "2025-12-09", "load": 256, "min": 145, "max": 330}, {"date": "2025-12-10", "load": 210, "min": 145, "max": 330}, {"date": "2025-12-11", "load": 220, "min": 145, "max": 330}, {"date": "2025-12-12", "load": 220, "min": 145, "max": 330}, {"date": "2025-12-13", "load": 220, "min": 145, "max": 330}, {"date": "2025-12-14", "load": 332, "min": 145, "max": 330}, {"date": "2025-12-15", "load": 246, "min": 145, "max": 330}, {"date": "2025-12-16", "load": 298, "min": 145, "max": 330}, {"date": "2025-12-17", "load": 331, "min": 145, "max": 330}, {"date": "2025-12-18", "load": 369, "min": 182, "max": 391}, {"date": "2025-12-19", "load": 369, "min": 182, "max": 391}, {"date": "2025-12-20", "load": 369, "min": 182, "max": 391}, {"date": "2025-12-21", "load": 257, "min": 182, "max": 391}, {"date": "2025-12-22", "load": 240, "min": 182, "max": 391}, {"date": "2025-12-23", "load": 155, "min": 145, "max": 330}, {"date": "2025-12-24", "load": 87, "min": 145, "max": 330}, {"date": "2025-12-25", "load": 15, "min": 145, "max": 330}, {"date": "2025-12-26", "load": 25, "min": 145, "max": 330}, {"date": "2025-12-27", "load": 25, "min": 145, "max": 330}, {"date": "2025-12-28", "load": 282, "min": 182, "max": 391}, {"date": "2025-12-29", "load": 313, "min": 182, "max": 391}, {"date": "2025-12-30", "load": 468, "min": 220, "max": 503}, {"date": "2025-12-31", "load": 476, "min": 220, "max": 503}, {"date": "2026-01-01", "load": 476, "min": 220, "max": 503}, {"date": "2026-01-02", "load": 488, "min": 220, "max": 503}, {"date": "2026-01-03", "load": 488, "min": 220, "max": 503}, {"date": "2026-01-04", "load": 418, "min": 261, "max": 607}, {"date": "2026-01-05", "load": 414, "min": 220, "max": 503}, {"date": "2026-01-06", "load": 259, "min": 220, "max": 503}, {"date": "2026-01-07", "load": 246, "min": 220, "max": 503}, {"date": "2026-01-08", "load": 339, "min": 220, "max": 503}, {"date": "2026-01-09", "load": 350, "min": 261, "max": 607}, {"date": "2026-01-10", "load": 350, "min": 261, "max": 607}, {"date": "2026-01-11", "load": 314, "min": 261, "max": 607}, {"date": "2026-01-12", "load": 618, "min": 261, "max": 607}, {"date": "2026-01-13", "load": 664, "min": 261, "max": 607}, {"date": "2026-01-14", "load": 654, "min": 261, "max": 607}, {"date": "2026-01-15", "load": 583, "min": 261, "max": 607}, {"date": "2026-01-16", "load": 707, "min": 261, "max": 607}, {"date": "2026-01-17", "load": 707, "min": 261, "max": 607}, {"date": "2026-01-18", "load": 592, "min": 330, "max": 735}, {"date": "2026-01-19", "load": 353, "min": 330, "max": 735}, {"date": "2026-01-20", "load": 323, "min": 330, "max": 735}, {"date": "2026-01-21", "load": 323, "min": 330, "max": 735}, {"date": "2026-01-22", "load": 301, "min": 330, "max": 735}, {"date": "2026-01-23", "load": 144, "min": 330, "max": 735}, {"date": "2026-01-24", "load": 246, "min": 330, "max": 735}, {"date": "2026-01-25", "load": 210, "min": 261, "max": 607}, {"date": "2026-01-26", "load": 132, "min": 261, "max": 607}, {"date": "2026-01-27", "load": 137, "min": 261, "max": 607}, {"date": "2026-01-28", "load": 342, "min": 261, "max": 607}, {"date": "2026-01-29", "load": 447, "min": 330, "max": 735}, {"date": "2026-01-30", "load": 464, "min": 330, "max": 735}, {"date": "2026-01-31", "load": 362, "min": 330, "max": 735}, {"date": "2026-02-01", "load": 398, "min": 261, "max": 607}, {"date": "2026-02-02", "load": 479, "min": 261, "max": 607}, {"date": "2026-02-03", "load": 633, "min": 330, "max": 735}, {"date": "2026-02-04", "load": 418, "min": 330, "max": 735}, {"date": "2026-02-05", "load": 313, "min": 330, "max": 735}, {"date": "2026-02-06", "load": 303, "min": 330, "max": 735}, {"date": "2026-02-07", "load": 303, "min": 330, "max": 735}, {"date": "2026-02-08", "load": 432, "min": 330, "max": 735}, {"date": "2026-02-09", "load": 428, "min": 261, "max": 607}, {"date": "2026-02-10", "load": 263, "min": 261, "max": 607}, {"date": "2026-02-11", "load": 312, "min": 261, "max": 607}, {"date": "2026-02-12", "load": 476, "min": 261, "max": 607}, {"date": "2026-02-13", "load": 494, "min": 261, "max": 607}, {"date": "2026-02-14", "load": 807, "min": 330, "max": 735}, {"date": "2026-02-15", "load": 561, "min": 330, "max": 735}, {"date": "2026-02-16", "load": 551, "min": 261, "max": 607}, {"date": "2026-02-17", "load": 567, "min": 261, "max": 607}, {"date": "2026-02-18", "load": 532, "min": 330, "max": 735}, {"date": "2026-02-19", "load": 623, "min": 330, "max": 735}, {"date": "2026-02-20", "load": 616, "min": 330, "max": 735}, {"date": "2026-02-21", "load": 303, "min": 330, "max": 735}, {"date": "2026-02-22", "load": 793, "min": 391, "max": 911}, {"date": "2026-02-23", "load": 825, "min": 391, "max": 911}, {"date": "2026-02-24", "load": 809, "min": 391, "max": 911}, {"date": "2026-02-25", "load": 991, "min": 391, "max": 911}, {"date": "2026-02-26", "load": 747, "min": 391, "max": 911}, {"date": "2026-02-27", "load": 906, "min": 391, "max": 911}, {"date": "2026-02-28", "load": 1274, "min": 503, "max": 1088}, {"date": "2026-03-01", "load": 784, "min": 503, "max": 1088}, {"date": "2026-03-02", "load": 752, "min": 503, "max": 1088}, {"date": "2026-03-03", "load": 786, "min": 391, "max": 911}, {"date": "2026-03-04", "load": 825, "min": 503, "max": 1088}, {"date": "2026-03-05", "load": 814, "min": 503, "max": 1088}, {"date": "2026-03-06", "load": 655, "min": 503, "max": 1088}, {"date": "2026-03-07", "load": 472, "min": 503, "max": 1088}, {"date": "2026-03-08", "load": 472, "min": 503, "max": 1088}, {"date": "2026-03-09", "load": 483, "min": 503, "max": 1088}, {"date": "2026-03-10", "load": 449, "min": 503, "max": 1088}, {"date": "2026-03-11", "load": 231, "min": 503, "max": 1088}, {"date": "2026-03-12", "load": 412, "min": 503, "max": 1088}, {"date": "2026-03-13", "load": 410, "min": 503, "max": 1088}, {"date": "2026-03-14", "load": 600, "min": 503, "max": 1088}, {"date": "2026-03-15", "load": 600, "min": 503, "max": 1088}, {"date": "2026-03-16", "load": 589, "min": 503, "max": 1088}, {"date": "2026-03-17", "load": 589, "min": 503, "max": 1088}, {"date": "2026-03-18", "load": 589, "min": 503, "max": 1088}, {"date": "2026-03-19", "load": 408, "min": 391, "max": 911}, {"date": "2026-03-20", "load": 412, "min": 391, "max": 911}, {"date": "2026-03-21", "load": 52, "min": 391, "max": 911}, {"date": "2026-03-22", "load": 270, "min": 391, "max": 911}, {"date": "2026-03-23", "load": 291, "min": 391, "max": 911}, {"date": "2026-03-24", "load": 291, "min": 391, "max": 911}, {"date": "2026-03-25", "load": 281, "min": 391, "max": 911}, {"date": "2026-03-26", "load": 293, "min": 391, "max": 911}, {"date": "2026-03-27", "load": 424, "min": 330, "max": 735}, {"date": "2026-03-28", "load": 658, "min": 330, "max": 735}, {"date": "2026-03-29", "load": 440, "min": 330, "max": 735}, {"date": "2026-03-30", "load": 423, "min": 330, "max": 735}, {"date": "2026-03-31", "load": 423, "min": 330, "max": 735}, {"date": "2026-04-01", "load": 423, "min": 261, "max": 607}, {"date": "2026-04-02", "load": 450, "min": 261, "max": 607}, {"date": "2026-04-03", "load": 803, "min": 391, "max": 911}, {"date": "2026-04-04", "load": 554, "min": 330, "max": 735}, {"date": "2026-04-05", "load": 554, "min": 330, "max": 735}, {"date": "2026-04-06", "load": 738, "min": 391, "max": 911}, {"date": "2026-04-07", "load": 738, "min": 391, "max": 911}, {"date": "2026-04-08", "load": 739, "min": 391, "max": 911}, {"date": "2026-04-09", "load": 700, "min": 330, "max": 735}, {"date": "2026-04-10", "load": 224, "min": 330, "max": 735}, {"date": "2026-04-11", "load": 224, "min": 261, "max": 607}, {"date": "2026-04-12", "load": 365, "min": 330, "max": 735}, {"date": "2026-04-13", "load": 369, "min": 330, "max": 735}, {"date": "2026-04-14", "load": 369, "min": 330, "max": 735}, {"date": "2026-04-15", "load": 396, "min": 330, "max": 735}, {"date": "2026-04-16", "load": 553, "min": 391, "max": 911}, {"date": "2026-04-17", "load": 539, "min": 391, "max": 911}, {"date": "2026-04-18", "load": 719, "min": 391, "max": 911}, {"date": "2026-04-19", "load": 578, "min": 391, "max": 911}, {"date": "2026-04-20", "load": 409, "min": 391, "max": 911}, {"date": "2026-04-21", "load": 629, "min": 391, "max": 911}, {"date": "2026-04-22", "load": 594, "min": 391, "max": 911}, {"date": "2026-04-23", "load": 619, "min": 391, "max": 911}, {"date": "2026-04-24", "load": 629, "min": 391, "max": 911}, {"date": "2026-04-25", "load": 449, "min": 391, "max": 911}, {"date": "2026-04-26", "load": 475, "min": 391, "max": 911}, {"date": "2026-04-27", "load": 618, "min": 391, "max": 911}, {"date": "2026-04-28", "load": 436, "min": 391, "max": 911}, {"date": "2026-04-29", "load": 436, "min": 391, "max": 911}, {"date": "2026-04-30", "load": 296, "min": 391, "max": 911}, {"date": "2026-05-01", "load": 480, "min": 330, "max": 735}, {"date": "2026-05-02", "load": 480, "min": 330, "max": 735}, {"date": "2026-05-03", "load": 606, "min": 391, "max": 911}, {"date": "2026-05-04", "load": 440, "min": 330, "max": 735}, {"date": "2026-05-05", "load": 423, "min": 330, "max": 735}, {"date": "2026-05-06", "load": 535, "min": 391, "max": 911}, {"date": "2026-05-07", "load": 511, "min": 391, "max": 911}, {"date": "2026-05-08", "load": 571, "min": 391, "max": 911}, {"date": "2026-05-09", "load": 571, "min": 391, "max": 911}, {"date": "2026-05-10", "load": 419, "min": 391, "max": 911}, {"date": "2026-05-11", "load": 589, "min": 391, "max": 911}, {"date": "2026-05-12", "load": 568, "min": 391, "max": 911}, {"date": "2026-05-13", "load": 546, "min": 391, "max": 911}, {"date": "2026-05-14", "load": 528, "min": 391, "max": 911}, {"date": "2026-05-15", "load": 260, "min": 391, "max": 911}];
+const aeroEff    = [{"month": "2018-12", "eff": 19.73}, {"month": "2019-01", "eff": 22.27}, {"month": "2019-02", "eff": 21.2}, {"month": "2019-03", "eff": 20.87}, {"month": "2019-06", "eff": 22.35}, {"month": "2019-07", "eff": 22.69}, {"month": "2019-08", "eff": 21.81}, {"month": "2019-09", "eff": 21.73}, {"month": "2019-10", "eff": 23.92}, {"month": "2019-11", "eff": 23.38}, {"month": "2020-01", "eff": 24.4}, {"month": "2020-02", "eff": 27.45}, {"month": "2020-05", "eff": 20.23}, {"month": "2020-06", "eff": 21.64}, {"month": "2020-07", "eff": 21.41}, {"month": "2020-08", "eff": 21.3}, {"month": "2020-11", "eff": 23.05}, {"month": "2020-12", "eff": 20.02}, {"month": "2022-03", "eff": 23.16}, {"month": "2022-04", "eff": 21.95}, {"month": "2022-05", "eff": 23.07}, {"month": "2022-06", "eff": 23.42}, {"month": "2022-07", "eff": 20.03}, {"month": "2022-09", "eff": 21.84}, {"month": "2022-10", "eff": 22.57}, {"month": "2022-11", "eff": 23.45}, {"month": "2022-12", "eff": 23.08}, {"month": "2023-01", "eff": 21.34}, {"month": "2023-02", "eff": 23.38}, {"month": "2023-03", "eff": 23.24}, {"month": "2023-04", "eff": 23.7}, {"month": "2023-05", "eff": 23.87}, {"month": "2023-07", "eff": 23.11}, {"month": "2023-08", "eff": 22.92}, {"month": "2023-10", "eff": 22.47}, {"month": "2024-01", "eff": 21.87}, {"month": "2024-02", "eff": 23.72}, {"month": "2024-03", "eff": 24.94}, {"month": "2024-04", "eff": 23.41}, {"month": "2024-05", "eff": 22.83}, {"month": "2024-06", "eff": 22.75}, {"month": "2024-07", "eff": 24.57}, {"month": "2024-08", "eff": 21.83}, {"month": "2024-09", "eff": 22.74}, {"month": "2024-10", "eff": 23.76}, {"month": "2024-11", "eff": 23.41}, {"month": "2024-12", "eff": 21.86}, {"month": "2025-01", "eff": 22.58}, {"month": "2025-03", "eff": 21.64}, {"month": "2025-04", "eff": 19.85}, {"month": "2025-05", "eff": 22.15}, {"month": "2025-06", "eff": 23.06}, {"month": "2025-07", "eff": 21.67}, {"month": "2025-08", "eff": 23.82}, {"month": "2025-09", "eff": 24.54}, {"month": "2025-10", "eff": 21.67}, {"month": "2025-11", "eff": 19.71}, {"month": "2025-12", "eff": 22.17}, {"month": "2026-01", "eff": 21.7}, {"month": "2026-02", "eff": 21.1}, {"month": "2026-03", "eff": 20.37}, {"month": "2026-04", "eff": 20.94}, {"month": "2026-05", "eff": 23.31}, {"month": "2026-06", "eff": 20.16}, {"month": "2026-07", "eff": 22.17}, {"month": "2026-08", "eff": 19.64}, {"month": "2026-09", "eff": 21.93}, {"month": "2026-10", "eff": 22.6}, {"month": "2026-11", "eff": 24.07}];
+const sleepHist  = [{"month": "2018-12", "avg": 8.2}, {"month": "2019-01", "avg": 8.1}, {"month": "2019-02", "avg": 7.5}, {"month": "2019-03", "avg": 7.1}, {"month": "2019-04", "avg": 8.1}, {"month": "2020-03", "avg": 7.3}, {"month": "2020-04", "avg": 8.1}, {"month": "2020-05", "avg": 7.6}, {"month": "2020-06", "avg": 7.9}, {"month": "2020-07", "avg": 7.1}, {"month": "2020-08", "avg": 7.2}, {"month": "2020-11", "avg": 7.6}, {"month": "2020-12", "avg": 7.4}, {"month": "2021-01", "avg": 7.5}, {"month": "2021-02", "avg": 7.8}, {"month": "2021-03", "avg": 5.8}, {"month": "2021-09", "avg": 6.8}, {"month": "2021-10", "avg": 7.1}, {"month": "2021-11", "avg": 7.1}, {"month": "2021-12", "avg": 7.2}, {"month": "2022-10", "avg": 6.6}, {"month": "2022-11", "avg": 7.2}, {"month": "2022-12", "avg": 7.2}, {"month": "2023-01", "avg": 6.5}, {"month": "2023-02", "avg": 7.4}, {"month": "2023-03", "avg": 7.1}, {"month": "2023-04", "avg": 7.4}, {"month": "2023-05", "avg": 7.2}, {"month": "2023-08", "avg": 4.7}, {"month": "2023-09", "avg": 5.4}, {"month": "2023-10", "avg": 7.3}, {"month": "2023-11", "avg": 6.9}, {"month": "2023-12", "avg": 7.6}, {"month": "2024-01", "avg": 6.8}, {"month": "2024-02", "avg": 7.2}, {"month": "2024-03", "avg": 7.3}, {"month": "2024-04", "avg": 6.6}, {"month": "2024-05", "avg": 7.0}, {"month": "2024-06", "avg": 6.4}, {"month": "2025-04", "avg": 7.2}, {"month": "2025-05", "avg": 7.2}, {"month": "2025-06", "avg": 7.1}, {"month": "2025-07", "avg": 7.1}, {"month": "2025-10", "avg": 8.7}, {"month": "2025-11", "avg": 6.6}, {"month": "2025-12", "avg": 7.0}, {"month": "2026-01", "avg": 7.3}, {"month": "2026-02", "avg": 6.8}, {"month": "2026-03", "avg": 6.5}, {"month": "2026-04", "avg": 6.6}, {"month": "2026-05", "avg": 6.1}];
+const sportDist  = [{"sport": "running", "km": 11094.0}, {"sport": "strength_training", "km": 2301.0}, {"sport": "indoor_cycling", "km": 2118.0}, {"sport": "cycling", "km": 1928.0}, {"sport": "other", "km": 284.0}, {"sport": "walking", "km": 224.0}, {"sport": "trail_running", "km": 164.0}, {"sport": "swimming", "km": 27.0}];
+const vdotHist   = [{"date": "2015-04-13", "vdot": 39.36, "label": "Best 5km Run"}, {"date": "2015-04-19", "vdot": 39.27, "label": "Best 10km Run"}, {"date": "2015-04-29", "vdot": 40.31, "label": "Best 5km Run"}, {"date": "2015-05-07", "vdot": 40.65, "label": "Best 10km Run"}, {"date": "2015-05-07", "vdot": 40.9, "label": "Best 5km Run"}, {"date": "2015-05-31", "vdot": 45.68, "label": "Best 5km Run"}, {"date": "2015-06-14", "vdot": 49.46, "label": "Best 1mile Run"}, {"date": "2015-06-14", "vdot": 44.09, "label": "Best 10km Run"}, {"date": "2015-06-25", "vdot": 48.65, "label": "Best 1km Run"}, {"date": "2015-09-06", "vdot": 50.15, "label": "Best 1km Run"}, {"date": "2015-11-22", "vdot": 50.58, "label": "Best 1km Run"}, {"date": "2015-12-12", "vdot": 52.15, "label": "Best 1mile Run"}, {"date": "2016-01-05", "vdot": 45.77, "label": "Best 5km Run"}, {"date": "2016-01-21", "vdot": 53.91, "label": "Best 1km Run"}, {"date": "2016-04-05", "vdot": 35.53, "label": "Best Half Marathon"}, {"date": "2016-04-05", "vdot": 53.99, "label": "Best 1km Run"}, {"date": "2016-04-16", "vdot": 36.86, "label": "Best Half Marathon"}, {"date": "2016-04-16", "vdot": 35.34, "label": "Best Full Marathon"}, {"date": "2016-06-13", "vdot": 46.23, "label": "Best 10km Run"}, {"date": "2018-12-26", "vdot": 41.28, "label": "Best 1mile Run"}, {"date": "2019-02-06", "vdot": 44.29, "label": "Best 1mile Run"}, {"date": "2019-02-24", "vdot": 48.41, "label": "Best 1mile Run"}, {"date": "2019-02-24", "vdot": 52.69, "label": "Best 5km Run"}, {"date": "2019-05-02", "vdot": 46.48, "label": "Best 10km Run"}, {"date": "2019-05-14", "vdot": 47.01, "label": "Best 10km Run"}, {"date": "2019-10-03", "vdot": 52.56, "label": "Best 1mile Run"}, {"date": "2021-05-21", "vdot": 55.76, "label": "Best 1mile Run"}, {"date": "2021-05-21", "vdot": 55.96, "label": "Best 1km Run"}, {"date": "2021-10-03", "vdot": 48.85, "label": "Best 10km Run"}, {"date": "2022-01-09", "vdot": 52.35, "label": "Best 10km Run"}, {"date": "2022-10-23", "vdot": 40.17, "label": "Best Half Marathon"}, {"date": "2022-10-29", "vdot": 48.8, "label": "Best Half Marathon"}, {"date": "2022-11-13", "vdot": 50.0, "label": "Best Half Marathon"}, {"date": "2022-12-04", "vdot": 51.28, "label": "Best Full Marathon"}, {"date": "2023-02-26", "vdot": 55.63, "label": "Best 5km Run"}, {"date": "2023-04-04", "vdot": 57.07, "label": "Best 1km Run"}, {"date": "2024-10-27", "vdot": 56.72, "label": "Best Half Marathon"}, {"date": "2024-10-27", "vdot": 55.33, "label": "Best 10km Run"}, {"date": "2025-08-14", "vdot": 59.61, "label": "Best 1km Run"}, {"date": "2025-08-14", "vdot": 61.45, "label": "Best 1mile Run"}];
+const atlCtlData = [{"date": "2026-02-28", "atl": 1251, "ctl": 361, "acwr": 3.4, "status": "VERY_HIGH"}, {"date": "2026-03-02", "atl": 896, "ctl": 389, "acwr": 2.3, "status": "VERY_HIGH"}, {"date": "2026-03-03", "atl": 718, "ctl": 402, "acwr": 1.7, "status": "HIGH"}, {"date": "2026-03-04", "atl": 540, "ctl": 416, "acwr": 1.2, "status": "OPTIMAL"}, {"date": "2026-03-05", "atl": 428, "ctl": 418, "acwr": 1.0, "status": "OPTIMAL"}, {"date": "2026-03-06", "atl": 321, "ctl": 419, "acwr": 0.7, "status": "LOW"}, {"date": "2026-03-07", "atl": 215, "ctl": 420, "acwr": 0.5, "status": "LOW"}, {"date": "2026-03-08", "atl": 134, "ctl": 416, "acwr": 0.3, "status": "LOW"}, {"date": "2026-03-09", "atl": 56, "ctl": 412, "acwr": 0.1, "status": "LOW"}, {"date": "2026-03-10", "atl": 0, "ctl": 404, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-11", "atl": 0, "ctl": 385, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-12", "atl": 0, "ctl": 367, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-13", "atl": 0, "ctl": 349, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-14", "atl": 0, "ctl": 330, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-15", "atl": 0, "ctl": 312, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-16", "atl": 0, "ctl": 294, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-17", "atl": 0, "ctl": 275, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-18", "atl": 0, "ctl": 257, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-19", "atl": 0, "ctl": 239, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-20", "atl": 0, "ctl": 221, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-21", "atl": 0, "ctl": 219, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-22", "atl": 0, "ctl": 219, "acwr": 0.0, "status": "LOW"}, {"date": "2026-03-23", "atl": 406, "ctl": 587, "acwr": 0.6, "status": "LOW"}];
+const aeiData    = [{"date": "2026-08-27", "aei": 1.3735, "pace_s": 293.1856136206265, "avg_hr": 149}, {"date": "2026-08-29", "aei": 1.4356, "pace_s": 269.6382170697581, "avg_hr": 155}, {"date": "2026-08-30", "aei": 1.1837, "pace_s": 320.8199948302945, "avg_hr": 158}, {"date": "2026-09-01", "aei": 1.4274, "pace_s": 296.0255245420162, "avg_hr": 142}, {"date": "2026-09-06", "aei": 1.2995, "pace_s": 305.78162088843675, "avg_hr": 151}, {"date": "2026-09-18", "aei": 1.3894, "pace_s": 280.4173808850206, "avg_hr": 154}, {"date": "2026-09-20", "aei": 1.3542, "pace_s": 289.5803563617276, "avg_hr": 153}, {"date": "2026-09-20", "aei": 1.5551, "pace_s": 244.1869661499525, "avg_hr": 158}, {"date": "2026-09-23", "aei": 1.3814, "pace_s": 299.54406345637375, "avg_hr": 145}, {"date": "2026-09-24", "aei": 1.3281, "pace_s": 309.44017563117455, "avg_hr": 146}, {"date": "2026-09-26", "aei": 1.5286, "pace_s": 259.9440361934151, "avg_hr": 151}, {"date": "2026-09-30", "aei": 1.2717, "pace_s": 310.4080875895314, "avg_hr": 152}, {"date": "2026-10-02", "aei": 1.336, "pace_s": 295.4556652268883, "avg_hr": 152}, {"date": "2026-10-04", "aei": 1.3613, "pace_s": 293.83659818442425, "avg_hr": 150}, {"date": "2026-10-04", "aei": 1.5807, "pace_s": 249.7264342660622, "avg_hr": 152}, {"date": "2026-10-05", "aei": 1.2285, "pace_s": 323.4385107453461, "avg_hr": 151}, {"date": "2026-10-06", "aei": 1.3034, "pace_s": 298.91711163231696, "avg_hr": 154}, {"date": "2026-10-12", "aei": 1.0518, "pace_s": 341.60224049015255, "avg_hr": 167}, {"date": "2026-10-14", "aei": 1.3924, "pace_s": 285.3631485866731, "avg_hr": 151}, {"date": "2026-10-15", "aei": 1.4365, "pace_s": 276.6183233109303, "avg_hr": 151}, {"date": "2026-10-17", "aei": 1.3976, "pace_s": 290.067978186001, "avg_hr": 148}, {"date": "2026-10-20", "aei": 1.2424, "pace_s": 307.5920411996984, "avg_hr": 157}, {"date": "2026-10-25", "aei": 1.3751, "pace_s": 354.75004294794707, "avg_hr": 123}, {"date": "2026-10-25", "aei": 1.6414, "pace_s": 259.2554571500565, "avg_hr": 141}, {"date": "2026-11-01", "aei": 1.1514, "pace_s": 334.0331060620135, "avg_hr": 156}, {"date": "2026-11-02", "aei": 1.5762, "pace_s": 312.0219308602934, "avg_hr": 122}, {"date": "2026-11-08", "aei": 1.6468, "pace_s": 265.9417203277292, "avg_hr": 137}, {"date": "2026-11-10", "aei": 1.5942, "pace_s": 318.9553297092886, "avg_hr": 118}, {"date": "2026-11-12", "aei": 1.2602, "pace_s": 299.4541126836846, "avg_hr": 159}, {"date": "2026-11-15", "aei": 1.5444, "pace_s": 283.5767700034981, "avg_hr": 137}, {"date": "2026-11-17", "aei": 1.1843, "pace_s": 328.96673535472473, "avg_hr": 154}, {"date": "2026-11-17", "aei": 1.3113, "pace_s": 282.43727598566306, "avg_hr": 162}, {"date": "2026-11-23", "aei": 1.3012, "pace_s": 293.7090304275511, "avg_hr": 157}, {"date": "2026-11-24", "aei": 1.3521, "pace_s": 282.6379542395693, "avg_hr": 157}];
+
+const SPORT_COLORS = {
+  running:'#ff6b6b',cycling:'#4ecdc4',swimming:'#45b7d1',
+  strength_training:'#a29bfe',walking:'#fdcb6e',indoor_cycling:'#00cec9',
+  trail_running:'#e17055',lap_swimming:'#74b9ff',other:'#636e72'
+};
+
+function showSection(id, el) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.sb-item, .bn-item').forEach(i=>i.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');
+  // Activar el elemento clickado (sidebar o bottom nav)
+  if(el) el.classList.add('active');
+  // Scroll arriba en móvil
+  document.getElementById('main').scrollTo(0,0);
+  initCharts(id);
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('collapsed');
+  document.getElementById('toggleIcon').textContent = sb.classList.contains('collapsed') ? '▶' : '◀';
+}
+
+const chartInstances = {};
+function destroyChart(id) { if(chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; } }
+
+const CHART_DEFAULTS = {
+  color:'#e0e0e0',
+  scales:{ x:{ticks:{color:'#8b8fa8'},grid:{color:'#2a2d3e'}},
+            y:{ticks:{color:'#8b8fa8'},grid:{color:'#2a2d3e'}} },
+  plugins:{legend:{labels:{color:'#8b8fa8',boxWidth:12}},tooltip:{backgroundColor:'#1a1d2e',titleColor:'#e0e0e0',bodyColor:'#8b8fa8',borderColor:'#2a2d3e',borderWidth:1}}
+};
+
+function initCharts(section) {
+  if(section==='historial') {
+    try{
+      destroyChart('monthly');
+      const ctx=document.getElementById('monthlyChart').getContext('2d');
+      chartInstances['monthly']=new Chart(ctx,{
+        type:'bar',
+        data:{labels:monthly.map(m=>m.month),datasets:[
+          {label:'KM Running',data:monthly.map(m=>m.km),backgroundColor:'#ff6b6b99',borderColor:'#ff6b6b',borderWidth:1},
+          {label:'KM Bici',data:monthly.map(m=>m.km_bike),backgroundColor:'#4ecdc499',borderColor:'#4ecdc4',borderWidth:1},
+        ]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,plugins:{...CHART_DEFAULTS.plugins,legend:{position:'top',labels:{color:'#8b8fa8'}}},scales:{x:{stacked:false,...CHART_DEFAULTS.scales.x,ticks:{maxTicksLimit:24}},y:CHART_DEFAULTS.scales.y}}
+      });
+    }catch(e){console.error('monthlyChart',e);}
+
+    try{
+      destroyChart('sport');
+      const ctx2=document.getElementById('sportChart').getContext('2d');
+      const colors=sportDist.map(d=>SPORT_COLORS[d.sport]||'#636e72');
+      chartInstances['sport']=new Chart(ctx2,{
+        type:'doughnut',
+        data:{labels:sportDist.map(d=>d.sport.replace(/_/g,' ')),
+               datasets:[{data:sportDist.map(d=>d.km),backgroundColor:colors,borderWidth:2,borderColor:'#1a1d2e'}]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{...CHART_DEFAULTS.plugins,legend:{position:'right',labels:{color:'#8b8fa8',boxWidth:12}}}}
+      });
+    }catch(e){console.error('sportChart',e);}
+  }
+
+  if(section==='carga') {
+    try{
+      destroyChart('atlCtl');
+      const ctxAtl=document.getElementById('atlCtlChart').getContext('2d');
+      chartInstances['atlCtl']=new Chart(ctxAtl,{
+        type:'line',
+        data:{labels:atlCtlData.map(d=>d.date),datasets:[
+          {label:'CTL (Fitness)',data:atlCtlData.map(d=>d.ctl),borderColor:'#6c63ff',backgroundColor:'#6c63ff15',fill:false,tension:.3,pointRadius:0,borderWidth:2},
+          {label:'ATL (Fatiga)',data:atlCtlData.map(d=>d.atl),borderColor:'#ff6b6b',backgroundColor:'#ff6b6b15',fill:false,tension:.3,pointRadius:0,borderWidth:2},
+        ]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,
+          scales:{x:{...CHART_DEFAULTS.scales.x,ticks:{maxTicksLimit:12}},y:CHART_DEFAULTS.scales.y},
+          plugins:{...CHART_DEFAULTS.plugins,legend:{position:'top',labels:{color:'#8b8fa8',boxWidth:12}}}
+        }
+      });
+    }catch(e){console.error('atlCtlChart',e);}
+
+    try{
+      destroyChart('load');
+      const ctx=document.getElementById('loadChart').getContext('2d');
+      chartInstances['load']=new Chart(ctx,{
+        type:'line',
+        data:{labels:load2y.map(d=>d.date),datasets:[
+          {label:'Carga semanal',data:load2y.map(d=>d.load),borderColor:'#6c63ff',backgroundColor:'#6c63ff20',fill:true,tension:.3,pointRadius:0},
+          {label:'Óptimo min',data:load2y.map(d=>d.min),borderColor:'#00d4aa60',borderDash:[4,4],pointRadius:0,fill:false},
+          {label:'Óptimo max',data:load2y.map(d=>d.max),borderColor:'#00d4aa60',borderDash:[4,4],pointRadius:0,fill:'-1',backgroundColor:'#00d4aa15'},
+        ]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,scales:{x:{...CHART_DEFAULTS.scales.x,ticks:{maxTicksLimit:12}},y:CHART_DEFAULTS.scales.y}}
+      });
+    }catch(e){console.error('loadChart',e);}
+
+    try{
+      destroyChart('aero');
+      const ctx2=document.getElementById('aeroChart').getContext('2d');
+      chartInstances['aero']=new Chart(ctx2,{
+        type:'line',
+        data:{labels:aeroEff.map(d=>d.month),datasets:[{label:'Eficiencia Z2',data:aeroEff.map(d=>d.eff),borderColor:'#00d4aa',backgroundColor:'#00d4aa20',fill:true,tension:.4,pointRadius:3}]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false}
+      });
+    }catch(e){console.error('aeroChart',e);}
+
+    try{
+      destroyChart('sleep');
+      const ctx3=document.getElementById('sleepChart').getContext('2d');
+      chartInstances['sleep']=new Chart(ctx3,{
+        type:'line',
+        data:{labels:sleepHist.map(d=>d.month),datasets:[{label:'Sueño promedio (h)',data:sleepHist.map(d=>d.avg),borderColor:'#a29bfe',backgroundColor:'#a29bfe20',fill:true,tension:.4,pointRadius:2}]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,scales:{x:{...CHART_DEFAULTS.scales.x,ticks:{maxTicksLimit:18}},y:{...CHART_DEFAULTS.scales.y,min:4,max:10}}}
+      });
+    }catch(e){console.error('sleepChart',e);}
+
+    try{
+      destroyChart('status');
+      const ctx4=document.getElementById('statusChart').getContext('2d');
+      const statusMap={};
+      load2y.forEach(d=>{
+        if(!d.date) return;
+        const yr=d.date.slice(0,4);
+        const st=(d.status||'').replace(/^"|"$/g,'');
+        if(!st) return;
+        if(!statusMap[yr]) statusMap[yr]={};
+        statusMap[yr][st]=(statusMap[yr][st]||0)+1;
+      });
+      const years=Object.keys(statusMap).sort();
+      const statuses=['PRODUCTIVE','MAINTAINING','RECOVERY','OVERREACHING','PEAKING','DETRAINING','UNPRODUCTIVE'];
+      const statusColors={'PRODUCTIVE':'#00d4aa','MAINTAINING':'#4ecdc4','RECOVERY':'#ffd93d','OVERREACHING':'#ff4757','PEAKING':'#6c63ff','DETRAINING':'#8b8fa8','UNPRODUCTIVE':'#ffa502'};
+      chartInstances['status']=new Chart(ctx4,{
+        type:'bar',
+        data:{labels:years,datasets:statuses.map(st=>({
+          label:st,
+          data:years.map(yr=>(statusMap[yr]||{})[st]||0),
+          backgroundColor:statusColors[st]+'99',
+          borderColor:statusColors[st],
+          borderWidth:1
+        }))   },
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,scales:{x:{...CHART_DEFAULTS.scales.x,stacked:true},y:{...CHART_DEFAULTS.scales.y,stacked:true}},plugins:{...CHART_DEFAULTS.plugins,legend:{position:'bottom',labels:{color:'#8b8fa8',boxWidth:10}}}}
+      });
+    }catch(e){console.error('statusChart',e);}
+  }
+
+  if(section==='evolucion') {
+    try{
+      destroyChart('vo2');
+      const ctx=document.getElementById('vo2Chart').getContext('2d');
+      chartInstances['vo2']=new Chart(ctx,{
+        type:'line',
+        data:{labels:vo2Data.map(d=>d.date),datasets:[
+          {label:'VO₂Max (ml·kg⁻¹·min⁻¹)',data:vo2Data.map(d=>d.vo2),borderColor:'#6c63ff',backgroundColor:'#6c63ff20',fill:true,tension:.4,pointRadius:2},
+          {label:'Edad cardiovascular',data:vo2Data.map(d=>d.age),borderColor:'#ffd93d80',borderDash:[4,4],pointRadius:0,yAxisID:'y2'},
+        ]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,scales:{x:CHART_DEFAULTS.scales.x,y:{...CHART_DEFAULTS.scales.y,title:{display:true,text:'VO₂Max',color:'#8b8fa8'}},y2:{position:'right',ticks:{color:'#8b8fa8'},grid:{drawOnChartArea:false},title:{display:true,text:'Edad cardiovascular',color:'#8b8fa8'}}}}
+      });
+    }catch(e){console.error('vo2Chart',e);}
+
+    try{
+      destroyChart('pace');
+      const ctx2=document.getElementById('paceChart').getContext('2d');
+      chartInstances['pace']=new Chart(ctx2,{
+        type:'line',
+        data:{labels:paceEvol.map(d=>d.year),datasets:[
+          {label:'P10 (mejor 10%)',data:paceEvol.map(d=>d.p10),borderColor:'#00d4aa',tension:.3,pointRadius:4},
+          {label:'P50 (mediana)',data:paceEvol.map(d=>d.p50),borderColor:'#6c63ff',tension:.3,pointRadius:4},
+          {label:'P75 (ritmo habitual)',data:paceEvol.map(d=>d.p75),borderColor:'#ff6b6b',tension:.3,pointRadius:4},
+        ]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,scales:{x:CHART_DEFAULTS.scales.x,y:{...CHART_DEFAULTS.scales.y,reverse:true,ticks:{callback:v=>{const m=Math.floor(v/60);return m+':'+(Math.round(v%60)).toString().padStart(2,'0')}}}}}
+      });
+    }catch(e){console.error('paceChart',e);}
+
+    try{
+      destroyChart('hr');
+      const ctx3=document.getElementById('hrChart').getContext('2d');
+      chartInstances['hr']=new Chart(ctx3,{
+        type:'bar',
+        data:{labels:hrEvol.map(d=>d.year),datasets:[{label:'FC media (bpm)',data:hrEvol.map(d=>d.avg),backgroundColor:'#ff6b6b80',borderColor:'#ff6b6b',borderWidth:2,borderRadius:4}]},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false}
+      });
+    }catch(e){console.error('hrChart',e);}
+  }
+
+  if(section==='predicciones') {
+    try{
+      destroyChart('vdotHist');
+      const ctx=document.getElementById('vdotHistChart').getContext('2d');
+      const byDist={};
+      vdotHist.forEach(d=>{
+        const dist=d.label||'other';
+        if(!byDist[dist]) byDist[dist]=[];
+        byDist[dist].push({x:d.date,y:d.vdot});
+      });
+      const distColors={'Best 5km Run':'#ff6b6b','Best 10km Run':'#4ecdc4','Best Half Marathon':'#6c63ff','Best Full Marathon':'#ffd93d','Best 1km Run':'#00d4aa','Best 1mile Run':'#a29bfe'};
+      chartInstances['vdotHist']=new Chart(ctx,{
+        type:'scatter',
+        data:{datasets:Object.entries(byDist).map(([label,data])=>({
+          label:label.replace('Best ','').replace(' Run',''),data,
+          backgroundColor:(distColors[label]||'#8b8fa8')+'99',
+          borderColor:distColors[label]||'#8b8fa8',
+          pointRadius:6
+        }))},
+        options:{...CHART_DEFAULTS,responsive:true,maintainAspectRatio:false,scales:{x:{...CHART_DEFAULTS.scales.x,type:'category',ticks:{maxTicksLimit:10}},y:{...CHART_DEFAULTS.scales.y,title:{display:true,text:'VDOT',color:'#8b8fa8'}}}}
+      });
+    }catch(e){console.error('vdotHistChart',e);}
+  }
+}
+
+// Init primera pestaña al cargar
+initCharts('hoy');
+
+// ── SYNC ─────────────────────────────────────────────────────────────────
+const SYNC_TOKEN = 'wBUuuMWWgiBxWPzav8ZHFffP8W3sN8qB';
+
+function toast(msg, duration) {
+  duration = duration || 3500;
+  const t = document.getElementById('sync-toast');
+  if(!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function(){ t.classList.remove('show'); }, duration);
+}
+
+async function triggerSync() {
+  const btn = document.getElementById('sync-btn');
+  const icon = document.getElementById('sync-icon');
+  if(!btn || btn.classList.contains('syncing')) return;
+  btn.classList.add('syncing');
+  icon.classList.add('spin');
+  icon.textContent = '⟳';
+  btn.innerHTML = '<span id="sync-icon" class="spin">⟳</span> Sincronizando...';
+  toast('⏳ Conectando con Garmin Connect...');
+  try {
+    const res = await fetch('/api/sync', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json','X-Sync-Token': SYNC_TOKEN}
+    });
+    const data = await res.json();
+    if(!res.ok) { toast('❌ ' + (data.error || 'Error ' + res.status), 5000); return; }
+    applyLiveData(data);
+    toast('✅ ' + data.count + ' actividades · ' + data.synced_at, 4000);
+  } catch(e) {
+    toast('❌ Sin conexión: ' + e.message, 5000);
+  } finally {
+    btn.classList.remove('syncing');
+    btn.innerHTML = '<span id="sync-icon">🔄</span> Sincronizar';
+  }
+}
+
+function _fmt(s) {
+  if(!s||s<=0) return '--';
+  s=Math.round(s); const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),sec=s%60;
+  return h ? h+':'+(m+'').padStart(2,'0')+':'+(sec+'').padStart(2,'0') : m+':'+(sec+'').padStart(2,'0');
+}
+function _pace(s) {
+  if(!s||s<=0||s>1200) return '--:--';
+  return Math.floor(s/60)+':'+(Math.round(s%60)+'').padStart(2,'0');
+}
+const _sportEmoji = {'running':'🏃','trail_running':'⛰️','cycling':'🚴','indoor_cycling':'🚴',
+  'swimming':'🏊','lap_swimming':'🏊','strength_training':'💪','walking':'🚶'};
+
+function applyLiveData(data) {
+  const acts = (data.activities||[]).slice().sort((a,b)=>a.start_time>b.start_time?1:-1);
+  const cards = document.querySelectorAll('.kpi-card');
+
+  // Último entrenamiento (card 5, índice 4)
+  if(acts.length > 0 && cards[4]) {
+    const last = acts[acts.length-1];
+    const distKm = ((last.distance_m||0)/1000).toFixed(1);
+    const sport  = last.sport || 'other';
+    const date   = last.start_time.slice(0,10);
+    const diff   = Math.floor((new Date()-new Date(date))/86400000);
+    const when   = diff===0?'Hoy':diff===1?'Ayer':'Hace '+diff+' días';
+    const pace   = (last.moving_s && last.distance_m>100 && sport.includes('run'))
+                   ? _pace(last.moving_s/(last.distance_m/1000)) : null;
+    const v = cards[4].querySelector('.kpi-value');
+    if(v) v.textContent = (_sportEmoji[sport]||'🎯');
+    const subs = cards[4].querySelectorAll('.kpi-sub');
+    if(subs[0]) subs[0].textContent = distKm+' km · '+_fmt(last.elapsed_s)+' · '+when;
+    if(subs[1] && pace) subs[1].textContent = pace+'/km';
+  }
+
+  // Training status (card 1, índice 0)
+  const ts = data.training_status || {};
+  if(ts.status && cards[0]) {
+    const STATUS_ES = {'PRODUCTIVE':'Productivo','MAINTAINING':'Mantenimiento','RECOVERY':'Recuperación',
+      'PEAKING':'Pico de forma','OVERREACHING':'Sobrecarga','DETRAINING':'Desentrenamiento','UNPRODUCTIVE':'No productivo'};
+    const STATUS_COL = {'PRODUCTIVE':'#00d4aa','MAINTAINING':'#4ecdc4','RECOVERY':'#ffd93d',
+      'PEAKING':'#6c63ff','OVERREACHING':'#ff4757','DETRAINING':'#8b8fa8','UNPRODUCTIVE':'#ffa502'};
+    const col = STATUS_COL[ts.status]||'#8b8fa8';
+    const badge = cards[0].querySelector('.kpi-badge');
+    if(badge) {
+      badge.textContent = STATUS_ES[ts.status]||ts.status;
+      badge.style.color = col; badge.style.background = col+'25'; badge.style.borderColor = col;
+    }
+    const sub = cards[0].querySelector('.kpi-sub');
+    if(sub && ts.load) sub.textContent = 'Carga '+Math.round(ts.load)+' · Banda '+Math.round(ts.load_min||0)+'–'+Math.round(ts.load_max||0);
+  }
+
+  // VO2Max (card 4, índice 3)
+  if(data.vo2max && cards[3]) {
+    const v = cards[3].querySelector('.kpi-value');
+    if(v) v.innerHTML = Math.round(data.vo2max)+' <span style="font-size:1.2rem">→</span>';
+  }
+
+  // Esta semana (card 6, índice 5)
+  if(cards[5]) {
+    const mon = new Date(); mon.setDate(mon.getDate()-mon.getDay()+(mon.getDay()===0?-6:1));
+    const monStr = mon.toISOString().slice(0,10);
+    const wActs  = acts.filter(a=>a.start_time.slice(0,10)>=monStr);
+    const wKm    = wActs.reduce((s,a)=>s+(a.distance_m||0)/1000,0);
+    const wHrs   = wActs.reduce((s,a)=>s+(a.elapsed_s||0)/3600,0);
+    const v = cards[5].querySelector('.kpi-value');
+    if(v) v.innerHTML = wKm.toFixed(1)+' <span style="font-size:.9rem;font-weight:400">km</span>';
+    const subs = cards[5].querySelectorAll('.kpi-sub');
+    if(subs[0]) subs[0].textContent = wActs.length+' sesiones · '+wHrs.toFixed(1)+'h';
+  }
+}
+</script>
+</body>
+</html>

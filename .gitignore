@@ -1,0 +1,43 @@
+# --- Secretos y credenciales ---
+.garmin_credentials
+.garmin_tokens/
+.env
+.env.*
+vercel-site/.vercel/
+
+# --- Entorno Python ---
+.venv/
+__pycache__/
+*.pyc
+
+# --- Export GDPR de Garmin Connect (datos personales en crudo) ---
+customer_data/
+DI_CONNECT/
+DI_CONNECT_IQ/
+DI_LIVETRACK/
+GARMIN_SPORTS_SERVER_API/
+IT_CONSENT_HISTORY/
+IT_DEVICE_AND_CONTENT/
+IT_GLOBAL_EVENT/
+
+# --- Datos derivados / cachés / históricos personales ---
+Activities*.csv
+activities_cache*.json
+activities_master.csv
+sleep_master.csv
+db/seed/
+KPIs_Entrenamiento_Lab.md
+
+# --- Logs locales ---
+*.log
+sync_log.json
+
+# --- Artefacto de build duplicado (se genera con build_dashboard.py) ---
+dashboard.html
+
+# --- Script con plan de carrera personal embebido ---
+upload_plan_10k_ibercaja.py
+
+# --- Sistema ---
+.DS_Store
+.claude/

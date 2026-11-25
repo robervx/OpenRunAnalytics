@@ -1,0 +1,3 @@
+# api/sync.py ahora usa solo la librería estándar (urllib) para hablar con
+# Intervals.icu — ya no depende de garminconnect (login directo a Garmin,
+# que Garmin empezó a bloquear con 429 desde IPs de Vercel).

@@ -1,0 +1,206 @@
+<title>Después de la sesión</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#f3f3f6; --page:#eceef2; --card:#ffffff; --card-2:#f7f7fa; --border:#e1e2e9;
+  --text:#15161c; --text-2:#5b5d6b; --text-3:#9496a3;
+  --accent:#5b52d6; --accent-ink:#2d2894; --accent-wash:#ecebfb;
+  --good:#0e9f78; --good-wash:#e3f7ef; --warn:#b8720a; --warn-wash:#fbedd6; --bad:#d33a4b; --bad-wash:#fbe6e8;
+  --z1:#3a9df0; --z2:#2fb6a3; --z3:#e8b93a; --z4:#e8793a; --z5:#d9425a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0c0d12; --page:#0c0d12; --card:#15161e; --card-2:#1b1c27; --border:#272835;
+    --text:#edeef4; --text-2:#9b9dac; --text-3:#6c6e7d;
+    --accent:#8c84ff; --accent-ink:#d8d4ff; --accent-wash:#201d3d;
+    --good:#2fd9a6; --good-wash:#102922; --warn:#f2a73b; --warn-wash:#2c2110; --bad:#f2566a; --bad-wash:#2c1218;
+    --z1:#4ea8f5; --z2:#3fcdb3; --z3:#f2cb52; --z4:#f2924a; --z5:#f2576c;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0c0d12; --page:#0c0d12; --card:#15161e; --card-2:#1b1c27; --border:#272835;
+  --text:#edeef4; --text-2:#9b9dac; --text-3:#6c6e7d;
+  --accent:#8c84ff; --accent-ink:#d8d4ff; --accent-wash:#201d3d;
+  --good:#2fd9a6; --good-wash:#102922; --warn:#f2a73b; --warn-wash:#2c2110; --bad:#f2566a; --bad-wash:#2c1218;
+  --z1:#4ea8f5; --z2:#3fcdb3; --z3:#f2cb52; --z4:#f2924a; --z5:#f2576c;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  display:flex;flex-direction:column;align-items:center;gap:40px;padding:32px 16px 64px}
+.num{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+.frame-label{width:393px;max-width:100%;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);font-weight:600;margin-bottom:-24px}
+.phone{width:393px;max-width:100%;background:var(--page);border:1px solid var(--border);border-radius:34px;
+  padding:14px;position:relative}
+.screen{background:var(--bg);border-radius:24px;overflow:hidden;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 4px}
+.topbar .app{font-size:13px;font-weight:600;color:var(--text-2)}
+.topbar .date{font-size:12px;color:var(--text-3)}
+.content{padding:10px 16px 22px;display:flex;flex-direction:column;gap:14px}
+
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px}
+.pill.good{background:var(--good-wash);color:var(--good)}
+.pill.warn{background:var(--warn-wash);color:var(--warn)}
+.pill.bad{background:var(--bad-wash);color:var(--bad)}
+.pill.accent{background:var(--accent-wash);color:var(--accent-ink)}
+
+.decision{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:18px}
+.decision .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);font-weight:600;margin-bottom:8px}
+.decision h1{font-size:19px;font-weight:600;margin:0 0 6px;text-wrap:balance;line-height:1.25}
+.decision .sub{font-size:13px;color:var(--text-2);line-height:1.5}
+
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 10px}
+.tile .label{font-size:10.5px;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.tile .value{font-family:'IBM Plex Mono';font-size:20px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .foot{font-size:11px;color:var(--text-2);margin-top:2px}
+
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px}
+.card h2{font-size:13px;font-weight:600;margin:0 0 12px;color:var(--text-2);text-transform:uppercase;letter-spacing:.03em}
+
+.goal-row{display:flex;flex-direction:column;gap:6px;padding:10px 0;border-bottom:1px solid var(--border)}
+.goal-row:last-child{border-bottom:none}
+.goal-top{display:flex;justify-content:space-between;align-items:baseline}
+.goal-name{font-size:13px;font-weight:600}
+.goal-gap{font-size:12px;font-weight:600}
+.goal-gap.good{color:var(--good)} .goal-gap.bad{color:var(--bad)}
+.bar{height:5px;border-radius:4px;background:var(--card-2);overflow:hidden}
+.bar > div{height:100%;background:var(--accent)}
+.goal-meta{font-size:11px;color:var(--text-3)}
+
+.last-session{display:flex;gap:12px;align-items:center}
+.ls-icon{width:40px;height:40px;border-radius:12px;background:var(--accent-wash);color:var(--accent-ink);
+  display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ls-body{flex:1;min-width:0}
+.ls-title{font-size:13px;font-weight:600}
+.ls-meta{font-size:12px;color:var(--text-2);margin-top:2px}
+.ls-arrow{color:var(--text-3);font-size:14px}
+
+.zonebar{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--card-2)}
+.zonebar span{height:100%}
+.zone-legend{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:8px}
+.zone-legend div{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text-2)}
+.zone-legend i{width:8px;height:8px;border-radius:2px;display:inline-block}
+
+.compare{display:flex;align-items:center;gap:10px}
+.compare .block{flex:1;background:var(--card-2);border-radius:12px;padding:10px 12px}
+.compare .block .k{font-size:10.5px;color:var(--text-3);text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.compare .block .v{font-family:'IBM Plex Mono';font-size:15px;font-weight:600;margin-top:4px;line-height:1.4}
+.compare .vs{font-size:11px;color:var(--text-3);font-weight:600}
+
+.delta-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.delta-row:last-child{border-bottom:none}
+.delta-row .d-label{color:var(--text-2)}
+.delta-row .d-value{font-family:'IBM Plex Mono';font-weight:600}
+.delta-row .d-value.up{color:var(--bad)} .delta-row .d-value.down{color:var(--good)}
+
+.cta{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:#fff;
+  border-radius:14px;padding:13px;font-size:14px;font-weight:600;margin-top:2px}
+
+.tabbar{display:flex;justify-content:space-around;padding:10px 6px 4px;border-top:1px solid var(--border);margin-top:6px}
+.tabbar .tab{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--text-3)}
+.tabbar .tab.active{color:var(--accent)}
+.tabbar .dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+</style>
+
+<p class="frame-label">1 · Hoy (fusiona Laboratorio + Estado HOY)</p>
+<div class="phone"><div class="screen">
+  <div class="topbar"><span class="app">Límite personal</span><span class="date">Mar 25 nov</span></div>
+  <div class="content">
+
+    <div class="decision">
+      <div class="eyebrow">Decisión de hoy</div>
+      <h1>Rodaje base Z1–Z2, 45–60'</h1>
+      <p class="sub">TSB <strong>+8</strong> (equilibrado) · ACWR <strong>1,12</strong> (zona óptima) · Sueño <strong>61/100</strong> — todo en rango, nada que frene una sesión de calidad mañana.</p>
+    </div>
+
+    <div class="row3">
+      <div class="tile"><div class="label">TSB</div><div class="value num" style="color:var(--good)">+8</div><div class="foot">Equilibrado</div></div>
+      <div class="tile"><div class="label">ACWR</div><div class="value num" style="color:var(--good)">1.12</div><div class="foot">Óptimo</div></div>
+      <div class="tile"><div class="label">Sueño</div><div class="value num" style="color:var(--warn)">61</div><div class="foot">/100</div></div>
+    </div>
+
+    <div class="card">
+      <h2>Objetivo activo · 10K Ibercaja, 10 ene</h2>
+      <div class="goal-row">
+        <div class="goal-top"><span class="goal-name">10 km sub-39:00</span><span class="goal-gap good">−0:38 sobre objetivo</span></div>
+        <div class="bar"><div style="width:96%"></div></div>
+        <div class="goal-meta">Predicción 38:22 · PR actual 37:53 (2024-10) · 96% hacia el objetivo</div>
+      </div>
+      <div class="goal-row">
+        <div class="goal-top"><span class="goal-name">Test 5K calibración</span><span class="goal-gap" style="color:var(--text-3)">20 dic</span></div>
+        <div class="bar"><div style="width:62%"></div></div>
+        <div class="goal-meta">Faltan 25 días · semana de Umbral en curso</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Última sesión</h2>
+      <div class="last-session">
+        <div class="ls-icon">↻</div>
+        <div class="ls-body">
+          <div class="ls-title">Aeróbico 45' suave</div>
+          <div class="ls-meta">Ayer · 8,9 km · 42:05 · clasificada <strong>Base</strong></div>
+        </div>
+        <div class="ls-arrow">→</div>
+      </div>
+    </div>
+
+  </div>
+  <div class="tabbar">
+    <div class="tab active"><span>●</span>Hoy</div>
+    <div class="tab"><span>●</span>Carga</div>
+    <div class="tab"><span>●</span>Plan</div>
+    <div class="tab"><span>●</span>Progreso</div>
+  </div>
+</div></div>
+
+<p class="frame-label">2 · Después de la sesión (nueva)</p>
+<div class="phone"><div class="screen">
+  <div class="topbar"><span class="app">← Volver</span><span class="date">Hoy · 18:27</span></div>
+  <div class="content">
+
+    <div class="decision">
+      <span class="pill accent">Específico 10K · 4×1.000 m</span>
+      <h1 style="margin-top:10px">Cumpliste el objetivo del plan</h1>
+      <p class="sub">4 repeticiones a 3:58/km de media (pedía 4:00–3:56) con RPE 7 — exactamente donde tenía que estar esta sesión.</p>
+    </div>
+
+    <div class="card">
+      <h2>Tu ritmo vs el plan de Intervals.icu</h2>
+      <div class="compare">
+        <div class="block"><div class="k">Pedía</div><div class="v num">4:00–3:56/km</div></div>
+        <div class="vs">vs</div>
+        <div class="block"><div class="k">Hiciste</div><div class="v num" style="color:var(--good)">3:58/km</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Dónde ha estado tu esfuerzo</h2>
+      <div class="zonebar">
+        <span style="width:6%;background:var(--z1)"></span>
+        <span style="width:12%;background:var(--z2)"></span>
+        <span style="width:38%;background:var(--z3)"></span>
+        <span style="width:42%;background:var(--z4)"></span>
+        <span style="width:2%;background:var(--z5)"></span>
+      </div>
+      <div class="zone-legend">
+        <div><i style="background:var(--z1)"></i>Z1 1'</div>
+        <div><i style="background:var(--z2)"></i>Z2 6'</div>
+        <div><i style="background:var(--z3)"></i>Z3 19'</div>
+        <div><i style="background:var(--z4)"></i>Z4 21'</div>
+        <div><i style="background:var(--z5)"></i>Z5 1'</div>
+      </div>
+      <p class="goal-meta" style="margin-top:10px">80% del tiempo en Z3–Z4 → clasificada <strong style="color:var(--text)">Calidad</strong>. Vas 6/10 sesiones de calidad en 28 días — vigila la base.</p>
+    </div>
+
+    <div class="card">
+      <h2>Lo que esto cambia para mañana</h2>
+      <div class="delta-row"><span class="d-label">ATL (fatiga aguda)</span><span class="d-value up num">+9</span></div>
+      <div class="delta-row"><span class="d-label">TSB (forma)</span><span class="d-value up num">−9 → −1</span></div>
+      <div class="delta-row"><span class="d-label">Recomendación</span><span class="d-value" style="color:var(--warn)">Suave mañana</span></div>
+    </div>
+
+    <div class="cta">Ver decisión de mañana →</div>
+
+  </div>
+</div></div>

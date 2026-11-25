@@ -10,7 +10,14 @@ import os
 import csv
 import glob
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from collections import defaultdict
+
+# FIT timestamps are seconds since UTC 1989-12-31 (FIT protocol spec) and
+# fitparse decodes them to naive-UTC datetimes; the JSON-backup path in
+# merge_activities.py also builds its start_time as UTC. Convert to local
+# time here so 'date'/'hour'/'weekday' reflect wall-clock time, not UTC.
+LOCAL_TZ = ZoneInfo('Europe/Madrid')
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 FULL_CACHE = os.path.join(BASE, 'activities_cache_full.json')
@@ -203,10 +210,10 @@ def build_activities_csv(activities: list, sleep_dict: dict, vo2_dict: dict, tra
     print(f"\nGenerating {OUT_ACTIVITIES} ...")
 
     fieldnames = [
-        'date', 'year', 'month', 'weekday',
+        'date', 'start_time', 'hour', 'year', 'month', 'weekday',
         'sport', 'sub_sport',
         'distance_km', 'elapsed_min', 'moving_min', 'pace_min_km',
-        'avg_hr', 'max_hr', 'calories', 'ascent_m', 'descent_m',
+        'avg_hr', 'max_hr', 'avg_cadence', 'calories', 'ascent_m', 'descent_m',
         'training_effect', 'anaerobic_te',
         'avg_speed_ms',
         'source',
@@ -229,7 +236,8 @@ def build_activities_csv(activities: list, sleep_dict: dict, vo2_dict: dict, tra
                     rows_skipped += 1
                     continue
 
-                dt = datetime.strptime(st, '%Y-%m-%dT%H:%M:%S')
+                dt_utc = datetime.strptime(st, '%Y-%m-%dT%H:%M:%S').replace(tzinfo=timezone.utc)
+                dt = dt_utc.astimezone(LOCAL_TZ)
                 act_date = dt.strftime('%Y-%m-%d')
 
                 elapsed_s = a.get('elapsed_s')
@@ -268,6 +276,8 @@ def build_activities_csv(activities: list, sleep_dict: dict, vo2_dict: dict, tra
 
                 row = {
                     'date': act_date,
+                    'start_time': dt.strftime('%Y-%m-%dT%H:%M:%S'),
+                    'hour': dt.hour,
                     'year': dt.year,
                     'month': dt.month,
                     'weekday': dt.strftime('%A'),
@@ -279,6 +289,7 @@ def build_activities_csv(activities: list, sleep_dict: dict, vo2_dict: dict, tra
                     'pace_min_km': pace_min_km,
                     'avg_hr': a.get('avg_hr'),
                     'max_hr': a.get('max_hr'),
+                    'avg_cadence': a.get('avg_cadence'),
                     'calories': a.get('calories'),
                     'ascent_m': a.get('ascent_m'),
                     'descent_m': a.get('descent_m'),

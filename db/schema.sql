@@ -38,6 +38,10 @@ create table activities (
   max_hr           smallint,
   avg_speed_ms     numeric,
   avg_pace_s_km    numeric,
+  avg_cadence      smallint,       -- convención FIT: zancadas por pierna/min; real = ×2.
+                                    -- OJO: sin verificar si Intervals.icu (source='intervals')
+                                    -- reporta ya el valor real o la misma convención por pierna --
+                                    -- comprobar con una respuesta real antes de mezclar fuentes en v_cadence_pace_quintile.
   calories         integer,
   ascent_m         numeric,
   descent_m        numeric,
@@ -45,6 +49,8 @@ create table activities (
   anaerobic_te         numeric(3,1),
   training_load        numeric,       -- TSS / rTSS, según fórmula por deporte (ver vista v_tss)
   vo2max_snapshot      numeric,       -- si Garmin/Intervals lo reporta para esa sesión
+  rpe              smallint check (rpe between 1 and 10),  -- percepción de esfuerzo, capturada a mano (ver docs/CAPTURA_SENSACION.md)
+  sensation_tags   text[],           -- ej. {'piernas_cansadas','calor','ligero'} -- mismo origen que rpe
   name             text,
   notes            text,
   raw              jsonb not null,    -- payload completo tal cual lo da la API, para trazabilidad
@@ -278,6 +284,52 @@ select id as activity_id, start_at,
        (avg_speed_ms * 60) / nullif(avg_hr, 0) as aei
 from activities
 where sport = 'running' and avg_hr is not null and avg_speed_ms is not null;
+
+-- Perfil del corredor (docs/PERFIL_CORREDOR.md) — Bloque A: cadencia real
+-- (convención FIT ×2) por quintil de ritmo. mejor_ritmo_s_km más bajo = más
+-- rápido, por eso el quintil 1 es el de ritmo más exigente.
+create view v_cadence_pace_quintile as
+select quintil_pace,
+       avg(pace_s_km)      as pace_s_km_medio,
+       avg(cadencia_spm)   as cadencia_media_spm,
+       count(*)            as n
+from (
+  select avg_pace_s_km                as pace_s_km,
+         avg_cadence * 2              as cadencia_spm,
+         ntile(5) over (order by avg_pace_s_km) as quintil_pace
+  from activities
+  where sport = 'running'
+    and avg_cadence is not null
+    and avg_pace_s_km between 150 and 720   -- filtro de 2:30-12:00 min/km, igual que analyze_runner_profile.py
+) q
+group by quintil_pace
+order by quintil_pace;
+
+-- Perfil del corredor — Bloques B/C: AEI medio por franja horaria × tipo de
+-- sesión (bandas de Training Effect de KPI 6). Sin ajuste por temperatura —
+-- ver aviso de confusión por calor en docs/PERFIL_CORREDOR.md antes de leer
+-- diferencias entre franjas como un efecto puramente circadiano.
+create view v_aei_by_hour_and_type as
+select
+  case
+    when extract(hour from start_at at time zone 'Europe/Madrid') < 6  then 'madrugada'
+    when extract(hour from start_at at time zone 'Europe/Madrid') < 11 then 'manana'
+    when extract(hour from start_at at time zone 'Europe/Madrid') < 14 then 'mediodia'
+    when extract(hour from start_at at time zone 'Europe/Madrid') < 19 then 'tarde'
+    else 'noche'
+  end as franja_horaria,
+  case
+    when anaerobic_te is not null and anaerobic_te >= 2.0 then 'intervalos'
+    when training_effect is not null and training_effect >= 3.0 then 'tempo'
+    when training_effect is not null then 'rodaje'
+    else null
+  end as tipo_sesion,
+  avg((avg_speed_ms * 60) / nullif(avg_hr, 0)) as aei_medio,
+  count(*) as n
+from activities
+where sport = 'running' and avg_hr is not null and avg_speed_ms is not null
+group by 1, 2
+order by 1, 2;
 
 -- KPI 6: distribución TE por semana
 create view v_te_weekly as

@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import getpass
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -41,6 +42,25 @@ def normalize_sport(key: str) -> str:
     return 'other'
 
 
+RPE_RE = re.compile(r'RPE\s*:?\s*(\d{1,2})', re.IGNORECASE)
+TAG_RE = re.compile(r'#(\w+)')
+
+
+def extract_rpe_and_tags(description: str | None) -> tuple[int | None, list[str]]:
+    """Convención manual, ver docs/CAPTURA_SENSACION.md: 'RPE 7' + '#tags'
+    en la descripción de la actividad en Intervals.icu."""
+    if not description:
+        return None, []
+    rpe = None
+    m = RPE_RE.search(description)
+    if m:
+        val = int(m.group(1))
+        if 1 <= val <= 10:
+            rpe = val
+    tags = TAG_RE.findall(description)
+    return rpe, tags
+
+
 def to_cache_row(act: dict) -> dict | None:
     st = act.get('start_date_local') or act.get('start_date')
     if not st:
@@ -50,6 +70,7 @@ def to_cache_row(act: dict) -> dict | None:
         return None
     dist_m = float(act.get('distance') or 0)
     avg_speed = dist_m / elapsed if elapsed > 0 else 0
+    rpe, tags = extract_rpe_and_tags(act.get('description'))
     return {
         'start_time':      st[:19],
         'sport':           normalize_sport(act.get('type')),
@@ -71,6 +92,11 @@ def to_cache_row(act: dict) -> dict | None:
         'anaerobic_te':    None,
         'hr_zone_times':   act.get('icu_hr_zone_times'),  # segundos en cada zona 1..7
         'training_load':   act.get('icu_training_load'),
+        # TODO verificar nombre real del campo contra una respuesta real de la
+        # API (no se ha podido comprobar en esta sesión, sin acceso a Intervals.icu) -- candidatos típicos de su esquema.
+        'avg_cadence':     act.get('icu_average_cadence') or act.get('average_cadence'),
+        'rpe':             rpe,            # ver docs/CAPTURA_SENSACION.md
+        'sensation_tags':  tags,
         'source':          'intervals',
     }
 

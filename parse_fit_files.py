@@ -10,14 +10,15 @@ import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 
-BASE = '/Users/Rober/Desktop/Garmin_Rober_Historico/DI_CONNECT/DI-Connect-Uploaded-Files/'
+PROJECT_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.join(PROJECT_DIR, 'DI_CONNECT', 'DI-Connect-Uploaded-Files') + '/'
 PARTS = [
     'UploadedFiles_0-_Part1',
     'UploadedFiles_0-_Part2',
     'UploadedFiles_0-_Part3',
     'UploadedFiles_20260094-_Part1',
 ]
-OUTPUT = '/Users/Rober/Desktop/Garmin_Rober_Historico/activities_cache.json'
+OUTPUT = os.path.join(PROJECT_DIR, 'activities_cache.json')
 
 SPORT_MAP = {
     'running': 'running',

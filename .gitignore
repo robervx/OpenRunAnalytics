@@ -35,9 +35,6 @@ sync_log.json
 # --- Artefacto de build duplicado (se genera con build_dashboard.py) ---
 dashboard.html
 
-# --- Script con plan de carrera personal embebido ---
-upload_plan_10k_ibercaja.py
-
 # --- Sistema ---
 .DS_Store
 .claude/

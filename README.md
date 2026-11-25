@@ -44,11 +44,12 @@ No es un dashboard más que te enseña gráficas. Es la base técnica —pipelin
 | **Sync histórico** | Descarga el histórico completo desde Garmin Connect (actividades, FIT files, sueño) | `sync_garmin.py`, `parse_fit_files.py`, `parse_recent_fits.py` |
 | **Sync incremental** | Trae actividades y wellness recientes desde Intervals.icu | `fetch_intervals_activities.py`, `fetch_planned_events.py` |
 | **Fusión / limpieza** | Combina y normaliza las distintas fuentes en un dataset único | `merge_activities.py`, `export_csv.py` |
-| **Cálculo de KPIs** | CTL/ATL/TSB, ACWR, VDOT, Aerobic Efficiency Index, Sleep Score, Polarization Index — ver `docs/MOTOR_DE_INSIGHTS.md` para las fórmulas y referencias | `build_dashboard.py`, `garmin_dashboard.py` |
+| **Cálculo de KPIs** | CTL/ATL/TSB, ACWR, VDOT, Aerobic Efficiency Index, Sleep Score, Polarization Index — ver `docs/METODOLOGIA_KPIS.md` para las fórmulas, rangos de interpretación y referencias | `build_dashboard.py`, `garmin_dashboard.py` |
 | **Dashboard** | Genera el HTML estático con el dashboard interactivo | `build_dashboard.py` → `vercel-site/index.html` |
 | **Sitio en producción** | Función serverless que sirve datos en vivo desde Intervals.icu al dashboard | `vercel-site/api/sync.py` (Vercel) |
 | **Motor de insights** | Reglas que combinan señales (carga + sueño + estructura del entrenamiento) en una única decisión priorizada, no una lista de métricas sueltas | `docs/MOTOR_DE_INSIGHTS.md` |
 | **Informe con IA** | Plantilla de estilo y estructura para que un modelo (Gemini, gratuito) redacte el informe de cada sesión como lo haría un entrenador | `docs/FORMATO_INFORME_GEMINI.md` |
+| **Plan de carrera → calendario** | Ejemplo real de cómo subir un plan de entrenamiento estructurado (sesiones + notas) al calendario de Intervals.icu vía API, de forma idempotente | `upload_plan_10k_ibercaja.py` |
 | **Esquema de BD** | Modelo de datos pensado para persistir histórico, planes, objetivos y feedback de la IA (Postgres/Neon) | `db/schema.sql` |
 
 ## Cómo consigues y trabajas tus propios datos
@@ -85,7 +86,10 @@ python3 build_dashboard.py   # lee el dataset normalizado y genera dashboard.htm
 - `INTERVALS_API_KEY` — tu API key de Intervals.icu.
 - `SYNC_TOKEN` — un secreto que tú generas (ej. `python3 -c "import secrets; print(secrets.token_urlsafe(24))"`) y que debe coincidir con el `SYNC_TOKEN` embebido en `index.html` al generar tu propio dashboard.
 
-### 6. Informe de cada sesión con IA (gratis)
+### 6. Subir un plan de entrenamiento al calendario
+`upload_plan_10k_ibercaja.py` es un ejemplo real de cómo cargar un plan completo (sesiones + notas, con fechas y ritmos objetivo) al calendario de Intervals.icu vía su API bulk de eventos, de forma idempotente (relanzar el script no duplica nada). Pide la API key por `getpass` y exige escribir una frase de confirmación antes de tocar el calendario. Útil como plantilla para programar tu propio plan.
+
+### 7. Informe de cada sesión con IA (gratis)
 Pega el resumen de la sesión (sacado del dashboard o de Intervals.icu) junto con el estilo definido en [`docs/FORMATO_INFORME_GEMINI.md`](docs/FORMATO_INFORME_GEMINI.md) en el modelo gratuito de [Gemini](https://gemini.google.com/) (o en su API, capa gratuita). El resultado es un informe con la estructura y el tono de un entrenador que conoce tu historial — no una interpretación genérica de métricas sueltas.
 
 ## ¿Por qué no hay datos aquí?
@@ -96,11 +100,11 @@ Tu historial de entrenamiento, sueño y ubicación es información personal sens
 - Credenciales y tokens (`.garmin_credentials`, `.garmin_tokens/`, `vercel-site/.vercel/`)
 - Logs locales
 
-Lo que sí se sube es exactamente lo que necesitas para reconstruir el pipeline con **tus** datos.
+Lo que sí se sube es exactamente lo que necesitas para reconstruir el pipeline con **tus** datos. El ejemplo de plan de carrera (`upload_plan_10k_ibercaja.py`) sí se sube: no contiene credenciales ni datos de cuenta, solo fechas y ritmos de entrenamiento, y sirve como plantilla real de cómo automatizar la carga de un plan.
 
 ## Fundamento científico
 
-Las fórmulas e insights no son inventados: se apoyan en el modelo impulse-response de **Banister (1991)** para CTL/ATL/TSB, el trabajo de **Gabbett (2016)** sobre ACWR y riesgo de lesión, **Seiler (2009)** sobre distribución polarizada del entrenamiento, y **Halson (2014)**/**Plews (2013)** sobre recuperación y HRV. El detalle está en `docs/MOTOR_DE_INSIGHTS.md`.
+Las fórmulas e insights no son inventados: se apoyan en el modelo impulse-response de **Banister (1991)** para CTL/ATL/TSB, el trabajo de **Gabbett (2016)** sobre ACWR y riesgo de lesión, **Seiler (2009)** sobre distribución polarizada del entrenamiento, y **Halson (2014)**/**Plews (2013)** sobre recuperación y HRV. El detalle, con fórmulas paso a paso y rangos de interpretación, está en [`docs/METODOLOGIA_KPIS.md`](docs/METODOLOGIA_KPIS.md) y [`docs/MOTOR_DE_INSIGHTS.md`](docs/MOTOR_DE_INSIGHTS.md).
 
 ## Licencia
 

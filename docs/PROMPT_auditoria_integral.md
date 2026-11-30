@@ -163,6 +163,26 @@ Cada fase, al cerrarse, añade aquí debajo su propia entrada:
 - **Cómo se verificó:** `activities_cache.json`/`activities_cache_full.json`/`activities_master.csv` regenerados end-to-end (3.612 actividades) sin errores; `build_dashboard.py` corre sin romperse sobre el cache nuevo. Validación cruzada con 2 maratones reales del histórico: 2016-04-10 a las 09:01 local (Maratón de Madrid, salida ~9:00) y 2022-12-04 a las 08:35 local (Maratón de Valencia, salida 08:30) — en UTC habrían aparecido a las 11:01 y 09:35, claramente mal.
 - **Pendiente / seguimiento:** `vercel-site/index.html` quedó regenerado localmente al relanzar `build_dashboard.py` como prueba de que no rompía nada — **no se ha hecho commit ni deploy**, queda como cambio sin confirmar en `git status`. El hallazgo de `moving_min` queda como propuesta "Bloque G" en `docs/PERFIL_CORREDOR.md`: reconstruir tiempo en movimiento real desde el stream `record` de cada FIT arreglaría el sesgo de pace en AEI/VDOT/Training Effect Distribution de toda la app, pero requiere reprocesar los 25.836 FIT a nivel de registro (más costoso) y reemplazaría columnas que ya usa producción — decisión explícita pendiente, no se ha lanzado.
 
+### 2026-11-30 Fase 2 — Regresión: 142 actividades de Intervals.icu perdidas
+
+- **Qué se encontró:** el commit de cadencia/hora local (2026-11-26) ejecutó `parse_fit_files.py` → `merge_activities.py`, que reconstruyen `activities_cache.json`/`activities_cache_full.json` **desde cero a partir del archivo FIT original** (sobrescritura completa, `open(OUTPUT,'w')`), sin re-fusionar las 142 actividades de Intervals.icu (mayo–nov 2026) que se habían añadido en una sesión anterior. Caché bajó de 3.754 a 3.612, último dato de 2026-11-24 a 2026-05-13. `dashboard.html`/`vercel-site/index.html` tampoco se habían regenerado tras el intento de recuperación inicial (seguían con fecha 26/11 y datos viejos pese a decir "hecho").
+- **Qué se decidió y por qué:** re-ejecutar `fetch_intervals_activities.py` (mismo script, dedup por `start_time`, sin tocar Intervals.icu) para recuperar sin duplicar, en vez de revertir el commit de cadencia — ambos cambios son necesarios y no se pisan si se aplican en el orden correcto (FIT primero, Intervals después).
+- **Qué se cambió:** `activities_cache_full.json`/`activities_master.csv` regenerados (3.754 actividades); `vercel-site/index.html` regenerado y desplegado; commit `cd55024`.
+- **Cómo se verificó:** conteo y última fecha del caché comprobados directamente antes y después (no solo confiar en "hecho" del usuario — la primera vez que lo dijo, el HTML seguía sin regenerar).
+- **Pendiente / seguimiento:** considerar que cualquier rerun futuro de `parse_fit_files.py`/`merge_activities.py` sin pasar `fetch_intervals_activities.py` después volverá a perder los datos de Intervals — documentar esta dependencia de orden en el README o automatizar la secuencia en un único script si se repite.
+
+### 2026-11-30 Fase 2 — Bloque G: moving_time real, decisión aplicada
+
+- **Qué se hizo:** `parse_fit_files.py` ahora reconstruye `real_moving_s` leyendo los mensajes `record` (uno por segundo) de cada FIT, sumando tiempo con velocidad instantánea ≥0.5 m/s y descartando huecos >30s (pérdida de señal/pausa manual). Reprocesados los 25.836 FIT (~15 min en background). `export_csv.py` y `build_dashboard.py` actualizados para usar `real_moving_s` antes que `elapsed_s` en el cálculo de ritmo.
+- **Validación antes de aplicar a producción:**
+  1. Las 2 maratones reales conocidas (Madrid 2016, Valencia 2022) dan ratio moving/elapsed 0.98–1.0 — exactamente lo esperado en un evento continuo, confirma que el método no recorta movimiento real.
+  2. Comparativa año a año (pace mediano, running >3km): mejora +0:06 a +0:28 min/km la mayoría de años, con 2016 (+0:44) y 2019 (+1:55) como outliers — coherente con peor cobertura GPS en esos dispositivos/años, no un artefacto del método.
+  3. AEI de los últimos 7-30 días no cambia (ya viene de Intervals.icu, nunca tuvo el bug) — el impacto es específicamente en el histórico FIT (2015–mayo 2026).
+  4. VDOT/tabla de predicciones no cambian — vienen de `personalRecord.json` de Garmin, fuente independiente del pipeline de actividades.
+- **Qué se decidió:** aplicar el cambio a producción tras enseñar la tabla de impacto al usuario y pedir confirmación explícita (ver mensaje de chat) — tal como pedía el propio hallazgo original.
+- **Regresión detectada y corregida en el camino:** al reprocesar los FIT, `activities_cache_full.json` se reconstruye desde cero y pierde las actividades de Intervals.icu si no se re-funde después — segunda vez que pasa esto en la sesión (ver entrada anterior del 2026-11-30). Recuperado con `fetch_intervals_activities.py` tras el reprocesado.
+- **Pendiente / seguimiento:** automatizar la secuencia completa (FIT → merge → Intervals → export → build) en un único script para que este orden no se pueda romper por accidente en el futuro.
+
 ## Cierre
 
 No pares hasta acabar todas las fases anteriores, asumiendo los permisos necesarios para investigar, corregir y desplegar los cambios.

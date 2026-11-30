@@ -67,7 +67,11 @@ def load_all_activities():
             sport = normalize_sport(a.get('sport',''))
             dist_km = (a.get('distance_m') or 0) / 1000
             elapsed = a.get('elapsed_s') or 0
-            moving  = a.get('moving_s') or elapsed
+            # Bloque G (docs/PERFIL_CORREDOR.md): total_moving_time del resumen
+            # FIT viene vacío en el 100% de las actividades de running; usar
+            # real_moving_s (reconstruido desde los records) antes que
+            # elapsed — si no, el pace se calcula sobre tiempo parado incluido.
+            moving  = a.get('real_moving_s') or a.get('moving_s') or elapsed
             if elapsed < 60: continue
             pace_s = (moving / dist_km) if dist_km > 0.1 else None
             acts.append({

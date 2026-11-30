@@ -241,7 +241,10 @@ def build_activities_csv(activities: list, sleep_dict: dict, vo2_dict: dict, tra
                 act_date = dt.strftime('%Y-%m-%d')
 
                 elapsed_s = a.get('elapsed_s')
-                moving_s = a.get('moving_s')
+                # Bloque G: total_moving_time del FIT viene vacío en el 100%
+                # de las actividades de running — usar real_moving_s
+                # (reconstruido desde records) antes que elapsed_s.
+                moving_s = a.get('real_moving_s') or a.get('moving_s')
                 dist_m = a.get('distance_m')
                 sport = a.get('sport', 'other')
 
@@ -249,10 +252,12 @@ def build_activities_csv(activities: list, sleep_dict: dict, vo2_dict: dict, tra
                 elapsed_min = round_safe(elapsed_s / 60.0, 2) if elapsed_s else None
                 moving_min = round_safe(moving_s / 60.0, 2) if moving_s else None
 
-                # Pace only for running sports with valid distance
+                # Pace only for running sports with valid distance — sobre
+                # tiempo en movimiento real, no de reloj (ver nota arriba)
                 pace_min_km = None
-                if sport in ('running', 'trail_running') and dist_km and dist_km > 0 and elapsed_min:
-                    pace_min_km = round_safe(elapsed_min / dist_km, 3)
+                pace_basis_min = moving_min or elapsed_min
+                if sport in ('running', 'trail_running') and dist_km and dist_km > 0 and pace_basis_min:
+                    pace_min_km = round_safe(pace_basis_min / dist_km, 3)
 
                 # Sleep (night before)
                 slp = get_sleep_for_activity(act_date, sleep_dict)

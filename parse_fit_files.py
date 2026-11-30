@@ -33,6 +33,42 @@ SPORT_MAP = {
     'transition': None,
 }
 
+# Bloque G (ver docs/PERFIL_CORREDOR.md): total_moving_time del resumen
+# 'session' viene vacío en el 100% de las actividades de running del
+# histórico FIT. Se reconstruye desde los mensajes 'record' (uno por
+# segundo aprox.) sumando el tiempo con velocidad instantánea por encima
+# de este umbral — por debajo se considera parado (semáforo, nudo de
+# zapatilla, cruce). 0.5 m/s ~ 1.8 km/h, más lento que cualquier marcha.
+MOVING_SPEED_THRESHOLD_MS = 0.5
+# Huecos de timestamp mayores a esto no suman (pérdida de señal GPS o
+# pausa manual del reloj) — evita inflar moving_s con saltos grandes.
+MAX_GAP_S = 30
+
+def compute_real_moving_s(ff):
+    records = list(ff.get_messages('record'))
+    if len(records) < 2:
+        return None
+    moving_s = 0.0
+    prev_ts = None
+    for r in records:
+        ts = None
+        speed = None
+        for f in r.fields:
+            if f.name == 'timestamp':
+                ts = f.value
+            elif f.name == 'enhanced_speed' and f.value is not None:
+                speed = f.value
+            elif f.name == 'speed' and speed is None and f.value is not None:
+                speed = f.value
+        if ts is None:
+            continue
+        if prev_ts is not None and speed is not None and speed >= MOVING_SPEED_THRESHOLD_MS:
+            delta = (ts - prev_ts).total_seconds()
+            if 0 < delta <= MAX_GAP_S:
+                moving_s += delta
+        prev_ts = ts
+    return round(moving_s, 1) if moving_s > 0 else None
+
 def parse_fit(path):
     try:
         ff = fitparse.FitFile(path)
@@ -69,6 +105,8 @@ def parse_fit(path):
             if elapsed is None or elapsed < 60:
                 return None
 
+            real_moving_s = compute_real_moving_s(ff)
+
             return {
                 'start_time': ts.strftime('%Y-%m-%dT%H:%M:%S') if hasattr(ts, 'strftime') else str(ts),
                 'sport': sport,
@@ -76,6 +114,7 @@ def parse_fit(path):
                 'distance_m': round(float(dist), 1) if dist else None,
                 'elapsed_s': round(float(elapsed), 1) if elapsed else None,
                 'moving_s': round(float(moving), 1) if moving else None,
+                'real_moving_s': real_moving_s,  # Bloque G — desde records, ver nota arriba
                 'avg_hr': fields.get('avg_heart_rate'),
                 'max_hr': fields.get('max_heart_rate'),
                 'avg_speed_ms': round(float(fields.get('avg_speed', 0) or 0), 4),
